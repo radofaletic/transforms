@@ -17,7 +17,7 @@ However, there are several enhancements and caveats to be aware of
 
 ### How to build the program ###
 
-There’s a Makefile in the directory. Simply comment/uncomment the relevant CXXFLAGS and LDLIBS definitions, and run ‘make’
+There’s a Makefile in the directory. Simply comment/uncomment the relevant CXXFLAGS and LDLIBS definitions, and run ‘make’.
 
 ### Requirements ###
 
