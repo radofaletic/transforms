@@ -3,7 +3,7 @@
  
  A simple front-end for the sinogram.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 14th February 2017
+ Rado Faletič (rado.faletic@me.com), 22nd March 2017
  */
 
 #include <iostream>
@@ -55,7 +55,6 @@ int main(int argc, char* argv[])
 {
 	std::string inputFilename = "./input.png";
 	std::string outputFilename = "";
-	size_t resolution = 0;
 	size_t nAngles = 0;
 	double start = 0.0;
 	bool normalise = true;
@@ -72,8 +71,6 @@ int main(int argc, char* argv[])
 			std::cout << "below is a list of flags:" << std::endl << std::endl;
 			std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
 			std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
-			std::cout << "--resolution=<res>" << std::endl << "\tthe number of data points in each projection (determined by file)" << std::endl;
-			std::cout << "--angles=<nAngles>" << std::endl << "\tthe number of angles, or projections (determined by file)" << std::endl;
 			std::cout << "--start=<angle>" << std::endl << "\tstarting angle (" << start << "°)" << std::endl;
 			std::cout << "--normalise=<yes/no>" << std::endl << "\tnormalise the projections (" << (normalise ? "yes" : "no") << ")" << std::endl << std::endl;
 			return 1;
@@ -81,12 +78,6 @@ int main(int argc, char* argv[])
 			inputFilename = fswitch[i].val();
 		} else if (fswitch[i].var("output") || fswitch[i].var("o")) {
 			outputFilename = fswitch[i].val();
-		} else if (fswitch[i].var("resolution") || fswitch[i].var("res")) {
-			std::istringstream choice(fswitch[i].val());
-			choice >> resolution;
-		} else if (fswitch[i].var("angles")) {
-			std::istringstream choice(fswitch[i].val());
-			choice >> nAngles;
 		} else if (fswitch[i].var("start") || fswitch[i].var("starting")) {
 			std::istringstream choice(fswitch[i].val());
 			choice >> start;
@@ -104,7 +95,7 @@ int main(int argc, char* argv[])
 #ifdef DEBUG
 	std::cout << std::endl << "starting…" << std::endl;
 #endif
-	sinogram(inputFilename, outputFilename, resolution, nAngles, start, normalise);
+	sinogram(inputFilename, outputFilename, start, normalise);
 	
 	return 0;
 }
