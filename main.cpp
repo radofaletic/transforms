@@ -1,9 +1,9 @@
 /*
  main.cpp
  
- A simple front-end for the sinogram.cpp program.
+ A simple front-end for the projection.cpp and fourierslice.cpp programs.
  
- Rado Faletič (rado.faletic@me.com), 22nd March 2017
+ Rado Faletič (rado.faletic@me.com), 11th April 2017
  */
 
 #include <iostream>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "sinogram.h"
+#include "projections.h"
 
 class args {
 private:
@@ -55,9 +55,7 @@ int main(int argc, char* argv[])
 {
 	std::string inputFilename = "./input.png";
 	std::string outputFilename = "";
-	size_t nAngles = 0;
-	double start = 0.0;
-	bool normalise = true;
+    std::string method = "projection";
 	
 	std::vector<args> fswitch = get_args(argc, argv);
 	if (fswitch.size() == 0) {
@@ -71,31 +69,28 @@ int main(int argc, char* argv[])
 			std::cout << "below is a list of flags:" << std::endl << std::endl;
 			std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
 			std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
-			std::cout << "--start=<angle>" << std::endl << "\tstarting angle (" << start << "°)" << std::endl;
-			std::cout << "--normalise=<yes/no>" << std::endl << "\tnormalise the projections (" << (normalise ? "yes" : "no") << ")" << std::endl << std::endl;
+            std::cout << "--method=<projection/fourierslice>" << std::endl << "\twhich method to use to generate the sinogram (" << method << ")" << std::endl << std::endl;
 			return 1;
 		} else if (fswitch[i].var("input") || fswitch[i].var("i")) {
 			inputFilename = fswitch[i].val();
 		} else if (fswitch[i].var("output") || fswitch[i].var("o")) {
 			outputFilename = fswitch[i].val();
-		} else if (fswitch[i].var("start") || fswitch[i].var("starting")) {
-			std::istringstream choice(fswitch[i].val());
-			choice >> start;
-		} else if (fswitch[i].var("normalise")) {
-			std::istringstream choice(fswitch[i].val());
-			std::string n;
-			choice >> n;
-			normalise = ((n == "yes" || n == "YES" || n == "true" || n == "normalise") ? true : false);
-		} else {
+		} else if (fswitch[i].var("method")) {
+            std::istringstream choice(fswitch[i].val());
+            std::string m;
+            choice >> m;
+            method = ((m.substr(0, 7) == "fourier") ? "fourierslice" : "projection");
+        } else {
 			std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
 			throw; return 1;
 		}
 	}
-	
-#ifdef DEBUG
-	std::cout << std::endl << "starting…" << std::endl;
-#endif
-	sinogram(inputFilename, outputFilename, start, normalise);
+    
+    if (method == "fourierslice") {
+        
+    } else {
+        projections(inputFilename, outputFilename);
+    }
 	
 	return 0;
 }
