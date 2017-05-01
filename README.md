@@ -19,6 +19,12 @@ However, there are several enhancements and caveats to be aware of
 
 There’s a Makefile in the directory. Simply comment/uncomment the relevant CXXFLAGS and LDLIBS definitions, and run ‘make’
 
+### Requirements ###
+
+The following libraries are required:
+* GraphicsMagick (http://www.graphicsmagick.org/)
+* * which itself depends on many other libraries
+
 ### Further information ###
 
 Contact the author, Rado Faletič <radofaletic@gmail.com>
