@@ -23,7 +23,7 @@ There’s a Makefile in the directory. Simply comment/uncomment the relevant CXX
 
 The following libraries are required:
 * GraphicsMagick (http://www.graphicsmagick.org/)
-* * which itself depends on many other libraries
+  * which itself depends on many other libraries
 
 ### Further information ###
 
