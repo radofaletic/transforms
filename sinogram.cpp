@@ -3,8 +3,7 @@
  
  A programme to create a sinogram from an image file.
  
- Rado Faletič (rado.faletic@me.com), 14th March 2017
- (drawn from: Rado Faletič. Tomographic reconstruction of shock layers flows. PhD thesis, The Australian National University, Canberra, May 2005.)
+ Rado Faletič (rado.faletic@me.com), 22nd March 2017
  */
 
 #ifdef DEBUG
@@ -19,140 +18,489 @@
 #include <valarray>
 #include <vector>
 
-#include "file.h"
-#include "geometry.h"
+#include <Magick++.h>
+
 #include "sinogram.h"
 
-void sinogram(const std::string& inputFilename,
-			  std::string outputFilename,
-			  size_t resolution,
-			  size_t nAngles,
-			  double start,
-			  bool normalise)
+class colourValarray
 {
-	bool vertical = false;
+private:
+    size_t stride_;
+    std::valarray<double> values_;
+public:
+    colourValarray(const size_t& size = 0, const size_t& channels = 1) { this->resize(size, channels); };
+    ~colourValarray() { };
+    std::valarray<double> operator[] (const size_t& n) const { return this->values_[std::slice(n, 1, this->stride_)]; };
+    double& operator() (const size_t& n, const size_t& channel = 0) { return this->values_[channel * this->stride_ + n]; };
+    double operator() (const size_t& n, const size_t& channel = 0) const { return this->values_[channel * this->stride_ + n]; };
+    size_t size() const { return this->stride_; };
+    void resize(const size_t& size, const size_t& channels = 1) { this->stride_ = size; this->values_.resize(this->stride_ * channels, 0.0); };
+    double min() const { double min = this->max(); for (size_t i=0; i<this->values_.size(); i++) { if (this->values_[i] > 0.0) min = std::min(min, this->values_[i]); }; return min; };
+    double max() const { return this->values_.max(); };
+};
+
+void getMinMax(const Magick::Image& originalImage, const size_t& nChannels, double& min, double& max, const bool& matte = false)
+{
+    const size_t nCols = originalImage.columns();
+    const size_t nRows = originalImage.rows();
+    bool first = true;
+    Magick::Image opacityChannel = ((matte) ? originalImage : nullptr);
+    if (matte) {
+        opacityChannel.modifyImage();
+        opacityChannel.channel(Magick::OpacityChannel);
+    }
+    for (size_t channel=0; channel<nChannels; channel++) {
+        Magick::Image image = originalImage;
+        image.modifyImage();
+        switch (nChannels) {
+            case 1:
+            image.channel(Magick::GrayChannel);
+            break;
+            case 3:
+            switch (channel) {
+                case 0:
+                image.channel(Magick::RedChannel);
+                break;
+                case 1:
+                image.channel(Magick::GreenChannel);
+                break;
+                case 2:
+                image.channel(Magick::BlueChannel);
+                break;
+            }
+            break;
+            case 4:
+            switch (channel) {
+                case 0:
+                image.channel(Magick::CyanChannel);
+                break;
+                case 1:
+                image.channel(Magick::MagentaChannel);
+                break;
+                case 2:
+                image.channel(Magick::YellowChannel);
+                break;
+                case 3:
+                image.channel(Magick::BlackChannel);
+                break;
+            }
+            break;
+            default:
+            return;
+            break;
+        }
+        for (size_t row=0; row<nRows; row++) {
+            const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, nCols, 1);
+            const Magick::PixelPacket* rowOpacityPixels = (matte) ? opacityChannel.getConstPixels(0, row, nCols, 1) : nullptr;
+            for (size_t column=0; column<nCols; column++) {
+                const Magick::PixelPacket* pixel = rowPixels + column;
+                const Magick::ColorGray pixelColour(*pixel);
+                double colour = pixelColour.shade();
+                bool opaque = false;
+                if (matte) {
+                    // Perform alpha blending: newColor = opacity * backgroundColor + (1 - opacity) * originalColor (note: we are assuming backgroundColor is zero)
+                    const Magick::PixelPacket* pixelOpacity = rowOpacityPixels + column;
+                    const Magick::ColorGray pixelOpacityColour(*pixelOpacity);
+                    if (pixelOpacityColour.shade() == 1.0) {
+                        opaque = true;
+                    } else {
+                        colour = (1.0 - pixelOpacityColour.shade()) * colour;
+                    }
+                }
+                if (!opaque) {
+                    if (first) {
+                        min = colour;
+                        max = colour;
+                        first = false;
+                    } else {
+                        min = std::min(min, colour);
+                        max = std::max(max, colour);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void rayTrace(const Magick::Image& image, const Magick::Image& opacity, const size_t& nCols, const bool& matte, const size_t& row, const size_t& channel, colourValarray* outputData)
+{
+    double projectedColour = 0.0;
+    const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, nCols, 1);
+    const Magick::PixelPacket* rowOpacityPixels = (matte) ? opacity.getConstPixels(0, row, nCols, 1) : nullptr;
+    size_t nonZeros = 0;
+    for (size_t column=0; column<nCols; column++) {
+        const Magick::PixelPacket* pixel = rowPixels + column;
+        const Magick::ColorGray pixelColour(*pixel);
+        double newColour = 0.0;
+        double pixelColourShade = pixelColour.shade();
+        if (pixelColourShade > 0.0) {
+            if (matte) {
+                // Perform alpha blending: newColor = opacity * backgroundColor + (1 - opacity) * originalColor (note: we are assuming backgroundColor is zero)
+                const Magick::PixelPacket* pixelOpacity = rowOpacityPixels + column;
+                const Magick::ColorGray pixelOpacityColour(*pixelOpacity);
+                newColour = (1.0 - pixelOpacityColour.shade()) * pixelColourShade;
+                if (newColour < 0.0) {
+                    newColour = 0.0;
+                } else {
+                    nonZeros++;
+                }
+            } else {
+                newColour = pixelColourShade;
+                nonZeros++;
+            }
+            projectedColour += newColour;
+        }
+    }
+    if (nonZeros) {
+        (*outputData)(row, channel) = projectedColour / nonZeros;
+    }
+}
+
+void sinogram(const std::string& inputFilename,
+              std::string outputFilename,
+              double start,
+              bool normalise)
+{
+    Magick::InitializeMagick(nullptr);
+    
+    /*
+     read image file
+     */
+    
 #ifdef DEBUG
-	std::cout << std::endl << "reading input image: “" << inputFilename << "”…";
-	std::cout.flush();
+    std::cout << std::endl << "reading input image: “" << inputFilename << "”…";
+    std::cout.flush();
 #endif
-	// read image file
-	std::vector< std::valarray<double> > inputData;
-	size_t nRows, nCols;
-	if (!imageRead(inputFilename, nCols, nRows, inputData, vertical)) {
-		throw;
-		return;
-	}
+    // read the file with Magick++ so we don’t have to deal with low-level image readers and the gazillions of permutations in file formats
+    Magick::Image originalImage;
+    originalImage.modifyImage();
+    originalImage.quiet(false);
+    originalImage.read(inputFilename);
+    // convert to a useable linear colorspace
+    switch (originalImage.colorSpace()) {
+        // convert these to straight RGB
+        case Magick::UndefinedColorspace:
+        case Magick::OHTAColorspace:
+        case Magick::XYZColorspace:
+        case Magick::YCCColorspace:
+        case Magick::YIQColorspace:
+        case Magick::YPbPrColorspace:
+        case Magick::YUVColorspace:
+        case Magick::sRGBColorspace:
+        case Magick::HSLColorspace:
+        case Magick::HWBColorspace:
+        case Magick::LABColorspace:
+        case Magick::CineonLogRGBColorspace:
+        case Magick::Rec601YCbCrColorspace:
+        case Magick::Rec709YCbCrColorspace:
+        originalImage.colorSpace(Magick::RGBColorspace);
+        break;
+        // convert these to grayscale
+        case Magick::Rec601LumaColorspace:
+        case Magick::Rec709LumaColorspace:
+        originalImage.colorSpace(Magick::GRAYColorspace);
+        break;
+        // leave these alone
+        case Magick::RGBColorspace:
+        case Magick::TransparentColorspace:
+        case Magick::GRAYColorspace:
+        case Magick::CMYKColorspace:
+        default:
+        break;
+    }
+    // get the number of colour channels and the matte/opacity
+    size_t nChannels = 0;
+    bool matte = false;
+    Magick::ImageType myImageType = originalImage.type();
+    switch (myImageType) {
+        case Magick::PaletteType:
+        case Magick::TrueColorType:
+        nChannels = 3;
+        break;
+        case Magick::PaletteMatteType:
+        case Magick::TrueColorMatteType:
+        nChannels = 3;
+        matte = true;
+        break;
+        case Magick::BilevelType:
+        case Magick::GrayscaleType:
+        nChannels = 1;
+        break;
+        case Magick::GrayscaleMatteType:
+        nChannels = 1;
+        matte = true;
+        break;
+        case Magick::ColorSeparationType:
+        nChannels = 4;
+        break;
+        case Magick::ColorSeparationMatteType:
+        nChannels = 4;
+        matte = true;
+        break;
+        default:
+        break;
+    }
+    double minOriginalPixelValue = 0.0;
+    double maxOriginalPixelValue = 0.0;
+    getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue);
+    std::string originalImageFiletype = originalImage.magick();
 #ifdef DEBUG
-	std::cout << " " << inputData.size() << " colour" << ((inputData.size() != 1) ? "s" : "") << std::endl;
+    std::cout << " " << originalImageFiletype << "… " << nChannels << " colour" << ((nChannels != 1) ? "s" : "");
+    if (matte) {
+        std::cout << " (plus opacity)";
+    }
+    std::cout << std::endl;
+    std::cout << "colour range: " << minOriginalPixelValue << " – " << maxOriginalPixelValue << std::endl;
 #endif
-	
+    
+    /*
+     getting ready
+     */
+    
+    originalImage.backgroundColor("black");
+    size_t oRows = originalImage.rows();
+    size_t oCols = originalImage.columns();
+    double startingAngle = 0.0;
+    bool vertical = false;
+    if (oRows > oCols) {
+        startingAngle = -90.0;
+        vertical = true;
+    }
+    // set up basic quantities
 #ifdef DEBUG
-	std::cout << std::endl << "creating " << nCols << "×" << nRows << " grid…";
-	std::cout.flush();
+    std::cout << std::endl << "setting up projection quantities…";
+    std::cout.flush();
 #endif
-	// set up grid
-	grid myGrid(nCols, nRows);
-	myGrid.setData(inputData);
+    size_t resolution = std::max(oCols, oRows);
+    size_t nAngles = std::min(oCols, oRows);
+    std::vector< colourValarray > outputData(nAngles);
+    size_t cpus = std::thread::hardware_concurrency();
 #ifdef DEBUG
-	std::cout << " done" << std::endl;
+    std::cout << " " << nAngles << " angles and ~" << resolution << "± projections per angle" << std::endl;
+    std::cout << std::endl << "number of computer cores available… " << cpus << std::endl;
 #endif
-	
+    
+    /*
+     generate the sinogram values, angle-by-angle and row-by-row
+     */
+    
 #ifdef DEBUG
-	std::cout << std::endl << "setting up projection quantities…";
-	std::cout.flush();
+    std::cout << std::endl << "performing ray tracing… ";
+    size_t percentage = 0;
+    std::string percentageString = "0%";
+    std::cout << percentageString;
+    std::cout.flush();
+    size_t counter = 0;
+    size_t denominator = nAngles * nChannels;
 #endif
-	// set up basic quantities
-	if (resolution == 0) {
-		resolution = std::max(nCols, nRows); // this ensures we capture full side-on projections, but not full 45° projections
-	}
-	if (nAngles == 0) {
-		//nAngles = size_t(std::sqrt(double(nCols * nCols + nRows * nRows)) + 0.5); // create a pretty sinogram, that is longer than it is tall
-		nAngles = std::min(nCols, nRows);
-	}
-	std::vector< std::valarray<double> > outputData(inputData.size());
-	for (size_t i=0; i<outputData.size(); i++) {
-		outputData[i].resize(resolution * nAngles, 0.0);
-	}
-	std::valarray<bool> blanks(false, outputData[0].size());
-	rotation rotate(0.0);
-	std::vector< std::valarray<double> > iPoints(0);
-	for (size_t i=0; i<resolution; i++) {
-		std::valarray<double> iNode(0.0, 2);
-		iNode[1] = (double(i) - double(resolution - 1) / 2);
-		iPoints.push_back(iNode);
-	}
-	std::valarray<double> iGradient(0.0, 2);
-	iGradient[0] = 1.0;
-	size_t cpus = std::thread::hardware_concurrency();
+    for (size_t angle=0; angle<nAngles; angle++) {
+        Magick::Image aImage = originalImage;
+        aImage.modifyImage();
+        aImage.rotate(-(startingAngle + (double(angle * 180)) / double(nAngles)));
+        Magick::Image opacityChannel;
+        if (matte) {
+            opacityChannel = aImage;
+            opacityChannel.modifyImage();
+            opacityChannel.channel(Magick::OpacityChannel);
+        }
+        size_t nRows = aImage.rows();
+        size_t nCols = aImage.columns();
+        outputData[angle].resize(nRows, nChannels);
+        for (size_t channel=0; channel<nChannels; channel++) {
+            Magick::Image colourChannel(aImage);
+            switch (nChannels) {
+                case 1:
+                colourChannel.channel(Magick::GrayChannel);
+                break;
+                case 3:
+                switch (channel) {
+                    case 0:
+                    colourChannel.channel(Magick::RedChannel);
+                    break;
+                    case 1:
+                    colourChannel.channel(Magick::GreenChannel);
+                    break;
+                    case 2:
+                    colourChannel.channel(Magick::BlueChannel);
+                    break;
+                }
+                break;
+                case 4:
+                switch (channel) {
+                    case 0:
+                    colourChannel.channel(Magick::CyanChannel);
+                    break;
+                    case 1:
+                    colourChannel.channel(Magick::MagentaChannel);
+                    break;
+                    case 2:
+                    colourChannel.channel(Magick::YellowChannel);
+                    break;
+                    case 3:
+                    colourChannel.channel(Magick::BlackChannel);
+                    break;
+                }
+                break;
+            }
+            std::vector< std::future<void> > rayTracers;
+            for (size_t row=0; row<nRows; row++) {
+                if (rayTracers.size() >= cpus) {
+                    rayTracers[0].get();
+                    rayTracers.erase(rayTracers.begin());
+                }
+                rayTracers.push_back(std::async(std::launch::async, rayTrace, colourChannel, opacityChannel, nCols, matte, row, channel, &(outputData[angle])));
+            }
+            for (size_t i=0; i<rayTracers.size(); i++) {
+                rayTracers[i].get();
+            }
 #ifdef DEBUG
-	std::cout << " " << nAngles << " angles and " << resolution << " projections per angle" << std::endl;
-	std::cout << std::endl << "number of computer cores available… " << cpus << std::endl;
+            counter += 100;
+            size_t newPercentage = counter / denominator;
+            if (newPercentage != percentage) {
+                percentage = newPercentage;
+                for (size_t ss=0; ss<percentageString.size(); ss++) {
+                    std::cout << "\b";
+                }
+                std::ostringstream percentageStream;
+                percentageStream << percentage << "%";
+                percentageString = percentageStream.str();
+                std::cout << percentageString;
+                std::cout.flush();
+            }
 #endif
-	
+        }
+    }
+    
 #ifdef DEBUG
-	size_t percent = 0;
-	std::cout << std::endl << "performing ray tracing… " << percent << "%";
-	std::cout.flush();
+    for (size_t i=0; i<percentageString.size(); i++) {
+        std::cout << "\b";
+    }
+    std::cout << "100%… done" << std::endl;
 #endif
-	std::vector< std::future<bool> > rayTracers;
-	for (size_t a=0; a<nAngles; a++) {
-		rotate.set( ((double(180 * a)) / (double(nAngles)) + start ));
-		std::valarray<double> gradient = rotate(iGradient);
-		for (size_t r=0; r<resolution; r++) {
-			size_t outputPosition = r * nAngles + a;
-			std::vector<double*> projection(outputData.size());
-			for (size_t i=0; i<projection.size(); i++) {
-				projection[i] = &outputData[i][outputPosition];
-			}
-			if (rayTracers.size() >= cpus) {
-				rayTracers[0].get();
-				rayTracers.erase(rayTracers.begin());
-				//for (size_t i=0; i<rayTracers.size(); i++) {
-				//	rayTracers[i].get();
-				//}
-				//rayTracers.clear();
-			}
-            rayTracers.push_back(std::async(std::launch::async, &grid::rayTrace, &myGrid, line(gradient, rotate(iPoints[r])), &blanks[outputPosition], projection, normalise));
-			//myGrid.rayTrace(line(gradient, rotate(iPoints[r])), &blanks[outputPosition], projection, normalise);
+    
+    
+    /*
+     write image file
+     */
+    
+    if (!outputFilename.size()) {
+        outputFilename = inputFilename;
+        size_t periodPosition = outputFilename.rfind(".");
+        if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
+            outputFilename = inputFilename.substr(0, periodPosition);
+        }
+        outputFilename += ".sinogram";
+        if (originalImageFiletype == "JPEG" || originalImageFiletype == "JPG" || originalImageFiletype == "JBIG" || originalImageFiletype == "JP2" || originalImageFiletype == "JPC" || originalImageFiletype == "JNG" || originalImageFiletype == "MPEG" || originalImageFiletype == "MPG" || originalImageFiletype == "M2V") {
+            outputFilename += ".jpg";
+        } else {
+            outputFilename += ".png";
+        }
+    }
+    
 #ifdef DEBUG
-			size_t newPercent = 100 * (a * resolution + r) / (resolution * nAngles);
-			if (newPercent != percent) {
-				std::ostringstream percentStream;
-				percentStream << percent;
-				for (size_t i=0; i<percentStream.str().size(); i++) {
-					std::cout << "\b";
-				}
-				percent = newPercent;
-				std::cout << "\b" << percent << "%";
-				std::cout.flush();
-			}
+    std::cout << std::endl << "writing output image: “" << outputFilename << "”…";
 #endif
-		}
-	}
+    double minPixelValue = outputData[0].min();
+    double maxPixelValue = 0.0;
+    size_t maxResolution = 0;
+    for (size_t angle=0; angle<nAngles; angle++) {
+        minPixelValue = std::min(minPixelValue, outputData[angle].min());
+        maxPixelValue = std::max(maxPixelValue, outputData[angle].max());
+        maxResolution = std::max(maxResolution, outputData[angle].size());
+    }
+    //const double scale = (maxPixelValue != minPixelValue) ? (MaxRGBDouble / std::abs(maxPixelValue - minPixelValue)) : 1.0;
+    //const double shift = - scale * minPixelValue;
+    const double scale = (maxPixelValue != minPixelValue) ? ((maxOriginalPixelValue - minOriginalPixelValue) / (maxPixelValue - minPixelValue)) : 1.0;
+    const double shift = minOriginalPixelValue - scale * minPixelValue;
+    
+    Magick::Geometry myGeometry(nAngles, maxResolution);
+    
+    Magick::Image outputImage(myGeometry, "black");
+    outputImage.modifyImage();
+    outputImage.quality(100);
+    switch (nChannels) {
+        case 1:
+        outputImage.type(Magick::GrayscaleMatteType);
+        //outputImage.type(Magick::GrayscaleType);
+        break;
+        case 3:
+        outputImage.type(Magick::TrueColorMatteType);
+        //outputImage.type(Magick::TrueColorType);
+        break;
+        case 4:
+        outputImage.type(Magick::ColorSeparationMatteType);
+        //outputImage.type(Magick::ColorSeparationType);
+        break;
+        default:
+        break;
+    }
+    Magick::IndexPacket* outputImageIndexes = outputImage.getIndexes();
+    for (size_t y=0; y<maxResolution; y++) {
+        Magick::PixelPacket* outputRowPixelCache = outputImage.getPixels(0, y, nAngles, 1);
+        for (size_t x=0; x<nAngles; x++) {
+            size_t realY = y;
+            bool blank = false;
+            size_t outputDataSize = outputData[x].size();
+            if (maxResolution != outputDataSize) {
+                size_t resolutionShift = (maxResolution - outputDataSize) / 2;
+                if (resolutionShift && (y < resolutionShift || resolutionShift + outputDataSize <= y)) {
+                    blank = true;
+                }
+                realY = y - resolutionShift;
+            }
+            if (blank) {
+                /*
+                 if (nChannels == 4) {
+                 Magick::IndexPacket* outputImageIndex = outputImageIndexes + y * nAngles + x;
+                 *outputImageIndex = MaxRGB;
+                 } else {
+                 Magick::Color color(0, 0, 0, TransparentOpacity);
+                 Magick::PixelPacket* outputPixel = outputRowPixelCache + x;
+                 *outputPixel = color;
+                 }
+                 */
+            } else {
+                Magick::Quantum colorQuantum = 0;
+                Magick::Color color(colorQuantum, colorQuantum, colorQuantum, OpaqueOpacity);
+                switch (nChannels) {
+                    case 1:
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 0) + shift);
+                    color.redQuantum(colorQuantum);
+                    color.greenQuantum(colorQuantum);
+                    color.blueQuantum(colorQuantum);
+                    break;
+                    case 3:
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 0) + shift);
+                    color.redQuantum(colorQuantum);
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 1) + shift);
+                    color.greenQuantum(colorQuantum);
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 2) + shift);
+                    color.blueQuantum(colorQuantum);
+                    break;
+                    case 4:
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 0) + shift);
+                    color.redQuantum(colorQuantum);
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 1) + shift);
+                    color.greenQuantum(colorQuantum);
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 2) + shift);
+                    color.blueQuantum(colorQuantum);
+                    colorQuantum = MaxRGBDouble * (scale * outputData[x](realY, 3) + shift);
+                    color.alphaQuantum(colorQuantum);
+                    break;
+                    default:
+                    break;
+                }
+                Magick::PixelPacket* outputPixel = outputRowPixelCache + x;
+                *outputPixel = color;
+            }
+        }
+    }
+    
+    if (!vertical && maxResolution > nAngles) {
+        outputImage.rotate(90.0);
+    }
+    outputImage.write(outputFilename);
 #ifdef DEBUG
-	std::ostringstream percentStream;
-	percentStream << percent;
-	for (size_t i=0; i<percentStream.str().size(); i++) {
-		std::cout << "\b";
-	}
-	std::cout << "\b100%… done" << std::endl;
-	for (size_t i=0; i<rayTracers.size(); i++) {
-		rayTracers[i].get();
-	}
+    std::cout << "done" << std::endl << std::endl;
 #endif
-	
-	if (!outputFilename.size()) {
-		std::ostringstream outputFilenameStream;
-		outputFilenameStream << inputFilename << "." << resolution << "r_" << nAngles << "a";
-		outputFilenameStream << ((outputData.size() == 4) ? ".jpg" : ".png");
-		outputFilename = outputFilenameStream.str();
-	}
-	
-#ifdef DEBUG
-	std::cout << std::endl << "writing output image: “" << outputFilename << "”…" << std::endl;
-#endif
-	if (!imageWrite(outputFilename, nAngles, resolution, outputData, blanks, vertical)) {
-		throw;
-		return;
-	}
 }
