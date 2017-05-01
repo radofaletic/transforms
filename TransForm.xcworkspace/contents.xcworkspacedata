@@ -2,33 +2,21 @@
 <Workspace
    version = "1.0">
    <FileRef
-      location = "group:index.js">
+      location = "group:Makefile">
    </FileRef>
    <FileRef
       location = "group:main.cpp">
    </FileRef>
    <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/fourier.cpp">
+      location = "group:projections.cpp">
    </FileRef>
    <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/fourier.h">
+      location = "group:projections.h">
    </FileRef>
    <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/projections.cpp">
+      location = "group:magickhelpers.cpp">
    </FileRef>
    <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/projections.h">
-   </FileRef>
-   <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/magickhelpers.cpp">
-   </FileRef>
-   <FileRef
-      location = "group:/Users/rado/Xcode/TransForm/magickhelpers.h">
-   </FileRef>
-   <FileRef
-      location = "group:Makefile">
-   </FileRef>
-   <FileRef
-      location = "group:node_modules">
+      location = "group:magickhelpers.h">
    </FileRef>
 </Workspace>
