@@ -29,4 +29,4 @@ magickhelpers.o: magickhelpers.cpp magickhelpers.h
 projections.o: magickhelpers.h projections.cpp projections.h
 
 clean:
-	/bin/rm -f *.o
+	/bin/rm -f *.o main
