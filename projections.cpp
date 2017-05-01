@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 18th April 2017
+ Rado Faletič (rado.faletic@me.com), 1 May 2017
  */
 
 #ifdef DEBUG
@@ -237,10 +237,6 @@ void projections(const std::string& inputFilename,
         
         std::vector< std::future<void> > rayTracers;
         for (size_t row=0; row<resolution; row++) {
-            if (rayTracers.size() >= cpus) {
-                rayTracers[0].get();
-                rayTracers.erase(rayTracers.begin());
-            }
             rayTracers.push_back(std::async(std::launch::async, rayTrace, aImage, imageIndexes, resolution, row, nChannels, &(outputData[angle])));
         }
         for (size_t i=0; i<rayTracers.size(); i++) {
