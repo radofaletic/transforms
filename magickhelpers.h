@@ -1,0 +1,39 @@
+/*
+ magickhelpers.h
+ 
+ Header for the magickhelpers file.
+ 
+ Rado Faletič (rado.faletic@me.com), 11th April 2017
+ */
+
+#ifndef _MAGICKHELPERS_H_
+#define _MAGICKHELPERS_H_
+
+#include <string>
+
+#include <Magick++.h>
+
+
+void readImage(Magick::Image*,
+               const std::string&, // input filename
+               unsigned short int&, // number of channels in the Image
+               bool& // whether the Image has a matte channel
+);
+
+
+void getMinMax(const Magick::Image*,
+               const unsigned short int&, // number of channels in the Image
+               double&, // min to return
+               double&, // max to return
+               const bool& = false // whether the Image has a matte channel
+);
+
+
+void flattenImage(Magick::Image*,
+                  const size_t&, // number of columns in the Image
+                  const size_t&, // number of rows in the Image
+                  const size_t& // number of channels in the Image
+);
+
+
+#endif /* _MAGICKHELPERS_H_ */
