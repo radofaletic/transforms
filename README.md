@@ -21,7 +21,7 @@ There’s a Makefile in the directory. Simply comment/uncomment the relevant CXX
 
 ### Requirements ###
 
-The GraphicsMagick (http://www.graphicsmagick.org/) library is required, which itself depends on many other libraries.
+The GraphicsMagick (http://www.graphicsmagick.org/) library is required (for the Magick++ development tools), which itself depends on many other libraries.
 
 ### Further information ###
 
