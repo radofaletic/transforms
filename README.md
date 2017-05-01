@@ -1,6 +1,6 @@
 # README #
 
-version 0.1
+version 0.3
 
 This program (code-named ‘TransForm’) produces a sinogram from any input image.
 
