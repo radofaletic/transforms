@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 1 May 2017
+ Rado Faletič (rado.faletic@me.com), 10th May 2017
  */
 
 #ifdef DEBUG
@@ -12,6 +12,7 @@
 #endif
 
 #include <future>
+#include <limits>
 #include <string>
 #include <thread>
 #include <valarray>
@@ -47,7 +48,8 @@ public:
 /*
  add up all of the scalar colour values (for each channel) along each row of an image
  */
-void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, const size_t& resolution, const size_t& row, const unsigned short int& nChannels, colourValarray* outputData)
+const double rayTraceNumericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
+void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, const size_t& resolution, const size_t& row, const unsigned short int& nChannels, colourValarray* outputData, const bool& normalise = true)
 {
     std::valarray<double> projectedColours(0.0, nChannels);
     const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, resolution, 1);
@@ -75,7 +77,7 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
         }
     }
     for (unsigned short int channel=0; channel<nChannels; channel++) {
-        (*outputData)(row, channel) = (nonZero >= 1.0) ? projectedColours[channel] / double(nonZero) : 0.0;
+        (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / double(nonZero)) : 0.0;
     }
 }
 
@@ -84,7 +86,8 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
  generate Rado’s custom sinogram
  */
 void projections(const std::string& inputFilename,
-                 std::string outputFilename)
+                 std::string outputFilename,
+                 const bool& normalise)
 {
     Magick::InitializeMagick(nullptr);
     
@@ -237,7 +240,7 @@ void projections(const std::string& inputFilename,
         
         std::vector< std::future<void> > rayTracers;
         for (size_t row=0; row<resolution; row++) {
-            rayTracers.push_back(std::async(std::launch::async, rayTrace, aImage, imageIndexes, resolution, row, nChannels, &(outputData[angle])));
+            rayTracers.push_back(std::async(std::launch::async, rayTrace, aImage, imageIndexes, resolution, row, nChannels, &(outputData[angle]), normalise));
         }
         for (size_t i=0; i<rayTracers.size(); i++) {
             rayTracers[i].get();

@@ -15,82 +15,81 @@
 
 class args {
 private:
-	std::string var_;
-	std::string val_;
+    std::string var_;
+    std::string val_;
 public:
-	args() : var_(""), val_("") { };
-	std::string var() const { return this->var_; };
-	std::string& var() { return this->var_; };
-	bool var(const std::string& cmp) const { return (this->var_ == cmp); };
-	std::string val() const { return this->val_; };
-	std::string& val() { return this->val_; };
-	bool val(const std::string& cmp) const { return (this->val_ == cmp); };
+    args() : var_(""), val_("") { };
+    std::string var() const { return this->var_; };
+    std::string& var() { return this->var_; };
+    bool var(const std::string& cmp) const { return (this->var_ == cmp); };
+    std::string val() const { return this->val_; };
+    std::string& val() { return this->val_; };
+    bool val(const std::string& cmp) const { return (this->val_ == cmp); };
 };
 
 std::vector<args> get_args(const int& argc, char* argv[]) {
-	std::vector<args> output;
-	
-	for (size_t i=0; i<argc - 1; i++) {
-		std::string istring(argv[i+1]);
-		if (istring.substr(0,2) == std::string("--")) {
-			std::string::size_type f1 = istring.find("--") + 2;
-			std::string::size_type f2 = istring.find("=");
-			if (f2 > f1) {
-				std::string iVar = istring.substr(f1, f2 - f1);
-				f2++;
-				std::string iVal = istring.substr(f2, istring.size() - f2);
-				if (iVar.size() && iVal.size()) {
-					args iArgs;
-					iArgs.var() = iVar;
-					iArgs.val() = iVal;
-					output.push_back(iArgs);
-				}
-			}
-		}
-	}
-	return output;
+    std::vector<args> output;
+    
+    for (size_t i=0; i<argc - 1; i++) {
+        std::string istring(argv[i+1]);
+        if (istring.substr(0,2) == std::string("--")) {
+            std::string::size_type f1 = istring.find("--") + 2;
+            std::string::size_type f2 = istring.find("=");
+            if (f2 > f1) {
+                std::string iVar = istring.substr(f1, f2 - f1);
+                f2++;
+                std::string iVal = istring.substr(f2, istring.size() - f2);
+                if (iVar.size() && iVal.size()) {
+                    args iArgs;
+                    iArgs.var() = iVar;
+                    iArgs.val() = iVal;
+                    output.push_back(iArgs);
+                }
+            }
+        }
+    }
+    return output;
 }
 
 int main(int argc, char* argv[])
 {
-	std::string inputFilename = "./input.png";
-	std::string outputFilename = "";
+    std::string inputFilename = "./input.png";
+    std::string outputFilename = "";
     std::string method = "projection";
-	
-	std::vector<args> fswitch = get_args(argc, argv);
-	if (fswitch.size() == 0) {
-		fswitch.resize(1);
-		fswitch[0].var() = "help";
-		fswitch[0].val() = "";
-	}
-	for (size_t i=0; i<fswitch.size(); i++) {
-		if (fswitch[i].var("help")) {
-			std::cout << "\nby Rado Faletič 2017" << std::endl;
-			std::cout << "below is a list of flags:" << std::endl << std::endl;
-			std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
-			std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
-            std::cout << "--method=<projection/fourierslice>" << std::endl << "\twhich method to use to generate the sinogram (" << method << ")" << std::endl << std::endl;
-			return 1;
-		} else if (fswitch[i].var("input") || fswitch[i].var("i")) {
-			inputFilename = fswitch[i].val();
-		} else if (fswitch[i].var("output") || fswitch[i].var("o")) {
-			outputFilename = fswitch[i].val();
-		} else if (fswitch[i].var("method")) {
-            std::istringstream choice(fswitch[i].val());
-            std::string m;
-            choice >> m;
-            method = ((m.substr(0, 7) == "fourier") ? "fourierslice" : "projection");
+    bool normalise = true;
+    
+    std::vector<args> fswitch = get_args(argc, argv);
+    if (fswitch.size() == 0) {
+        fswitch.resize(1);
+        fswitch[0].var() = "help";
+        fswitch[0].val() = "";
+    }
+    for (size_t i=0; i<fswitch.size(); i++) {
+        if (fswitch[i].var("help")) {
+            std::cout << "\nby Rado Faletič 2017" << std::endl;
+            std::cout << "below is a list of flags:" << std::endl << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
+            std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
+            std::cout << "--normalise=<yes|no>" << std::endl << "\tnormalise the projections (" << (normalise ? "yes" : "no") << ")" << std::endl << std::endl;
+            return 1;
+        } else if (fswitch[i].var("input") || fswitch[i].var("i")) {
+            inputFilename = fswitch[i].val();
+        } else if (fswitch[i].var("output") || fswitch[i].var("o")) {
+            outputFilename = fswitch[i].val();
+        } else if (fswitch[i].var("normalise") || fswitch[i].var("normalize")) {
+            std::string n = fswitch[i].val();
+            normalise = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE") ? false : true;
         } else {
-			std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
-			throw; return 1;
-		}
-	}
+            std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
+            throw; return 1;
+        }
+    }
     
     if (method == "fourierslice") {
         
     } else {
-        projections(inputFilename, outputFilename);
+        projections(inputFilename, outputFilename, normalise);
     }
-	
-	return 0;
+    
+    return 0;
 }
