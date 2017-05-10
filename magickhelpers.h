@@ -3,13 +3,14 @@
  
  Header for the magickhelpers file.
  
- Rado Faletič (rado.faletic@me.com), 11th April 2017
+ Rado Faletič (rado.faletic@me.com), 10th May 2017
  */
 
 #ifndef _MAGICKHELPERS_H_
 #define _MAGICKHELPERS_H_
 
 #include <string>
+#include <valarray>
 
 #include <Magick++.h>
 
@@ -23,8 +24,8 @@ void readImage(Magick::Image*,
 
 void getMinMax(const Magick::Image*,
                const unsigned short int&, // number of channels in the Image
-               double&, // min to return
-               double&, // max to return
+               std::valarray<double>&, // min to return
+               std::valarray<double>&, // max to return
                const bool& = false // whether the Image has a matte channel
 );
 

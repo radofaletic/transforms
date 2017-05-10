@@ -42,6 +42,17 @@ public:
     void resize(const size_t& size, const unsigned short int& channels = 1) { this->stride_ = size; this->values_.resize(this->stride_ * channels, 0.0); };
     double min() const { double min = this->max(); for (size_t i=0; i<this->values_.size(); i++) { if (this->values_[i] > 0.0) min = std::min(min, this->values_[i]); }; return min; };
     double max() const { return this->values_.max(); };
+    
+    double min(const unsigned short int& channel) const {
+        double min = this->max(channel);
+        for (size_t i=channel * this->stride_; i<(channel + 1) * this->stride_; i++) {
+            if (this->values_[i] > 0.0) min = std::min(min, this->values_[i]);
+        };
+        return min;
+    };
+    double max(const unsigned short int& channel) const {
+        return (this->values_[std::slice(channel * this->stride_, this->stride_, 1)]).max();
+    };
 };
 
 
@@ -137,8 +148,8 @@ void projections(const std::string& inputFilename,
             break;
     }
     
-    double minOriginalPixelValue = 0.0;
-    double maxOriginalPixelValue = 0.0;
+    std::valarray<double> minOriginalPixelValue(0.0, nChannels);
+    std::valarray<double> maxOriginalPixelValue(0.0, nChannels);
     getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
     std::string originalImageFiletype = originalImage->magick();
 #ifdef DEBUG
@@ -147,7 +158,21 @@ void projections(const std::string& inputFilename,
         std::cout << " (plus opacity)";
     }
     std::cout << std::endl;
-    std::cout << "colour range: " << minOriginalPixelValue << " – " << maxOriginalPixelValue << std::endl;
+    std::cout << "colour range: (";
+    for (unsigned short int channel=0; channel<nChannels; channel++) {
+        if (channel) {
+            std::cout << ", ";
+        }
+        std::cout << minOriginalPixelValue[channel];
+    }
+    std::cout << ") – (";
+    for (unsigned short int channel=0; channel<nChannels; channel++) {
+        if (channel) {
+            std::cout << ", ";
+        }
+        std::cout << maxOriginalPixelValue[channel];
+    }
+    std::cout << ")" << std::endl;
 #endif
     
     
@@ -218,7 +243,11 @@ void projections(const std::string& inputFilename,
      */
     
 #ifdef DEBUG
-    std::cout << std::endl << "performing ray tracing… ";
+    std::cout << std::endl << "performing ray tracing";
+    if (!normalise) {
+        std::cout << " (no normalisation)";
+    }
+    std::cout << "… ";
     size_t percentage = 0;
     std::string percentageString = "0%";
     std::cout << percentageString;
@@ -292,14 +321,24 @@ void projections(const std::string& inputFilename,
     std::cout << std::endl << "writing output image: “" << outputFilename << "”… ";
     std::cout.flush();
 #endif
-    double minPixelValue = outputData[0].min();
-    double maxPixelValue = 0.0;
-    for (size_t angle=0; angle<resolution; angle++) {
-        minPixelValue = std::min(minPixelValue, outputData[angle].min());
-        maxPixelValue = std::max(maxPixelValue, outputData[angle].max());
+    std::valarray<double> minPixelValue(0.0, nChannels);
+    std::valarray<double> maxPixelValue(0.0, nChannels);
+    for (unsigned short int channel=0; channel<nChannels; channel++) {
+        minPixelValue[channel] = outputData[0].min(channel);
     }
-    const double scale = (maxPixelValue != minPixelValue) ? ((maxOriginalPixelValue - minOriginalPixelValue) / (maxPixelValue - minPixelValue)) : 1.0;
-    const double shift = minOriginalPixelValue - scale * minPixelValue;
+    
+    for (size_t angle=0; angle<resolution; angle++) {
+        for (unsigned short int channel=0; channel<nChannels; channel++) {
+            minPixelValue[channel] = std::min(minPixelValue[channel], outputData[angle].min(channel));
+            maxPixelValue[channel] = std::max(maxPixelValue[channel], outputData[angle].max(channel));
+        }
+    }
+    std::valarray<double> scale(1.0, nChannels);
+    std::valarray<double> shift(0.0, nChannels);
+    for (unsigned short int channel=0; channel<nChannels; channel++) {
+        scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((maxOriginalPixelValue[channel] - minOriginalPixelValue[channel]) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
+        shift[channel] = minOriginalPixelValue[channel] - scale[channel] * minPixelValue[channel];
+    }
     
     Magick::Geometry outputGeometry(resolution, resolution);
     
@@ -329,27 +368,27 @@ void projections(const std::string& inputFilename,
             Magick::Color color(colorQuantum, colorQuantum, colorQuantum, OpaqueOpacity);
             switch (nChannels) {
                 case 1:
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 0) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
                     color.greenQuantum(colorQuantum);
                     color.blueQuantum(colorQuantum);
                     break;
                 case 3:
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 0) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 1) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[1] * outputData[x](y, 1) + shift[1]);
                     color.greenQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 2) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[2] * outputData[x](y, 2) + shift[2]);
                     color.blueQuantum(colorQuantum);
                     break;
                 case 4:
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 0) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 1) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[1] * outputData[x](y, 1) + shift[1]);
                     color.greenQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 2) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[2] * outputData[x](y, 2) + shift[2]);
                     color.blueQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale * outputData[x](y, 3) + shift);
+                    colorQuantum = MaxRGBDouble * (scale[3] * outputData[x](y, 3) + shift[3]);
                     color.alphaQuantum(colorQuantum);
                     break;
                 default:

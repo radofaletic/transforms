@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing Magick::Image data.
  
- Rado Faletič (rado.faletic@me.com), 18th April 2017
+ Rado Faletič (rado.faletic@me.com), 10th May 2017
  */
 
 
@@ -89,8 +89,14 @@ void readImage(Magick::Image* image, const std::string& inputFilename, unsigned 
 /*
  get the minimum and maximum (double precision) scalar values from an image, looking across all colour channels and taking into account pixel opacity
  */
-void getMinMax(const Magick::Image* originalImage, const unsigned short int& nChannels, double& min, double& max, const bool& matte)
+void getMinMax(const Magick::Image* originalImage, const unsigned short int& nChannels, std::valarray<double>& min, std::valarray<double>& max, const bool& matte)
 {
+    if (min.size() != nChannels) {
+        min.resize(nChannels, 0.0);
+    }
+    if (max.size() != nChannels) {
+        max.resize(nChannels, 0.0);
+    }
     const size_t nCols = originalImage->columns();
     const size_t nRows = originalImage->rows();
     bool first = true;
@@ -103,7 +109,7 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
         backgroundColorRGB = originalImage->backgroundColor();
         backgroundColorGray = originalImage->backgroundColor();
     }
-    for (size_t channel=0; channel<nChannels; channel++) {
+    for (unsigned short int channel=0; channel<nChannels; channel++) {
         Magick::Image image = *originalImage;
         image.modifyImage();
         double backgroundColor = 0.0;
@@ -189,12 +195,12 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
                 }
                 if (!opaque) {
                     if (first) {
-                        min = colour;
-                        max = colour;
+                        min[channel] = colour;
+                        max[channel] = colour;
                         first = false;
                     } else {
-                        min = std::min(min, colour);
-                        max = std::max(max, colour);
+                        min[channel] = std::min(min[channel], colour);
+                        max[channel] = std::max(max[channel], colour);
                     }
                 }
             }
