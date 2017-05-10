@@ -20,13 +20,13 @@ LDLIBS = `./libraries/bin/GraphicsMagick++-config --libs` # macOS
 
 OBJS = magickhelpers.o projections.o
 
-default: main
+default: sinogram
 
-main: $(OBJS)
+sinogram: $(OBJS)
 
 magickhelpers.o: magickhelpers.cpp magickhelpers.h
 
 projections.o: magickhelpers.h projections.cpp projections.h
 
 clean:
-	/bin/rm -f *.o main
+	/bin/rm -f *.o sinogram
