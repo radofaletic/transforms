@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 10th May 2017
+ Rado Faletič (rado.faletic@me.com), 13th May 2017
  */
 
 #ifdef DEBUG
@@ -14,7 +14,6 @@
 #include <future>
 #include <limits>
 #include <string>
-#include <thread>
 #include <valarray>
 #include <vector>
 
@@ -42,7 +41,6 @@ public:
     void resize(const size_t& size, const unsigned short int& channels = 1) { this->stride_ = size; this->values_.resize(this->stride_ * channels, 0.0); };
     double min() const { double min = this->max(); for (size_t i=0; i<this->values_.size(); i++) { if (this->values_[i] > 0.0) min = std::min(min, this->values_[i]); }; return min; };
     double max() const { return this->values_.max(); };
-    
     double min(const unsigned short int& channel) const {
         double min = this->max(channel);
         for (size_t i=channel * this->stride_; i<(channel + 1) * this->stride_; i++) {
@@ -94,11 +92,13 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
 
 
 /*
- generate Rado’s custom sinogram
+ generate sinogram
  */
 void projections(const std::string& inputFilename,
                  std::string outputFilename,
-                 const bool& normalise)
+                 const bool& normalise,
+                 const bool& fullWidth,
+                 const bool& highQuality)
 {
     Magick::InitializeMagick(nullptr);
     
@@ -148,7 +148,8 @@ void projections(const std::string& inputFilename,
             break;
     }
     
-    std::valarray<double> minOriginalPixelValue(0.0, nChannels);
+    // find the minimum and maximum values in each colour channel
+    std::valarray<double> minOriginalPixelValue(1.0, nChannels);
     std::valarray<double> maxOriginalPixelValue(0.0, nChannels);
     getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
     std::string originalImageFiletype = originalImage->magick();
@@ -181,13 +182,13 @@ void projections(const std::string& inputFilename,
      */
     
 #ifdef DEBUG
-    std::cout << std::endl << "setting up…";
-    std::cout.flush();
+    std::cout << std::endl << "setting up…" << std::endl;
 #endif
     size_t oCols = originalImage->columns();
     size_t oRows = originalImage->rows();
     originalImage->modifyImage();
     originalImage->quality(100);
+    // convert the image to a more useful type
     switch (originalImage->type()) {
         case Magick::PaletteType:
             originalImage->type(Magick::PaletteMatteType);
@@ -206,19 +207,37 @@ void projections(const std::string& inputFilename,
         case Magick::TrueColorMatteType:
         case Magick::GrayscaleMatteType:
         case Magick::ColorSeparationMatteType:
+#ifdef DEBUG
+            std::cout << " · flatenning opacity" << std::endl;
+#endif
             flattenImage(originalImage, oCols, oRows, nChannels);
         default:
             break;
     }
+    // stretch the image into a perfect square, and double the resolution if the high-quality option is enabled
     size_t resolution = std::max(oCols, oRows);
+#ifdef DEBUG
+    std::cout << " · settings resolution: " << resolution;
+#endif
+    if (highQuality) {
+        resolution *= 2;
+#ifdef DEBUG
+        std::cout << " (with high-quality option)";
+#endif
+    }
+#ifdef DEBUG
+    std::cout << std::endl;
+#endif
     Magick::Image* squareImage = new Magick::Image(*originalImage);
     squareImage->modifyImage();
     Magick::Geometry square(resolution, resolution);
     square.aspect(true);
-    if (oCols != oRows) {
+    if (oCols != oRows || highQuality) {
         squareImage->resize(square, Magick::MitchellFilter);
     }
+    std::vector< colourValarray > outputData(resolution);
     
+    // set the default background colour to be transparent black
     Magick::Color transparentBlack("black");
     switch (nChannels) {
         case 4:
@@ -227,15 +246,7 @@ void projections(const std::string& inputFilename,
             transparentBlack.alpha(1.0);
             break;
     }
-    
     squareImage->backgroundColor(transparentBlack);
-    
-    std::vector< colourValarray > outputData(resolution);
-    size_t cpus = std::thread::hardware_concurrency();
-#ifdef DEBUG
-    std::cout << " resolution: " << resolution << std::endl;
-    std::cout << std::endl << "number of computer cores available… " << cpus << std::endl;
-#endif
     
     
     /*
@@ -290,7 +301,6 @@ void projections(const std::string& inputFilename,
 #endif
     }
     delete squareImage;
-    
 #ifdef DEBUG
     for (size_t i=0; i<percentageString.size(); i++) {
         std::cout << "\b";
@@ -321,7 +331,7 @@ void projections(const std::string& inputFilename,
     std::cout << std::endl << "writing output image: “" << outputFilename << "”… ";
     std::cout.flush();
 #endif
-    std::valarray<double> minPixelValue(0.0, nChannels);
+    std::valarray<double> minPixelValue(1.0, nChannels);
     std::valarray<double> maxPixelValue(0.0, nChannels);
     for (unsigned short int channel=0; channel<nChannels; channel++) {
         minPixelValue[channel] = outputData[0].min(channel);
@@ -401,7 +411,7 @@ void projections(const std::string& inputFilename,
     outputImage.syncPixels();
     outputImage.modifyImage();
     //outputImage.rotate(270);
-    if (oCols != oRows) {
+    if (oCols != oRows || highQuality) {
         outputGeometry.width(oCols);
         outputGeometry.height(oRows);
         outputGeometry.aspect(true);

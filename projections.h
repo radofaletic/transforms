@@ -3,7 +3,7 @@
  
  Header for the main projections.ccp programme files.
  
- Rado Faletič (rado.faletic@me.com), 10th May 2017
+ Rado Faletič (rado.faletic@me.com), 13th May 2017
  */
 
 #ifndef _PROJECTIONS_H_
@@ -13,7 +13,9 @@
 
 void projections(const std::string& = "./input.png", // input filename
                  std::string = "", // output filename
-                 const bool& = true // normalise each projection
+                 const bool& = true, // normalise each projection
+                 const bool& = false, // produce the full sinogram
+                 const bool& = false // use high-quality option
 );
 
 #endif /* _PROJECTIONS_H_ */

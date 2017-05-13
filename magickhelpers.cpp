@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing Magick::Image data.
  
- Rado Faletič (rado.faletic@me.com), 10th May 2017
+ Rado Faletič (rado.faletic@me.com), 13th May 2017
  */
 
 
@@ -92,14 +92,13 @@ void readImage(Magick::Image* image, const std::string& inputFilename, unsigned 
 void getMinMax(const Magick::Image* originalImage, const unsigned short int& nChannels, std::valarray<double>& min, std::valarray<double>& max, const bool& matte)
 {
     if (min.size() != nChannels) {
-        min.resize(nChannels, 0.0);
+        min.resize(nChannels, 1.0);
     }
     if (max.size() != nChannels) {
         max.resize(nChannels, 0.0);
     }
     const size_t nCols = originalImage->columns();
     const size_t nRows = originalImage->rows();
-    bool first = true;
     Magick::Image opacityChannel = (matte) ? *originalImage : nullptr;
     Magick::ColorRGB backgroundColorRGB;
     Magick::ColorGray backgroundColorGray;
@@ -194,14 +193,8 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
                     }
                 }
                 if (!opaque) {
-                    if (first) {
-                        min[channel] = colour;
-                        max[channel] = colour;
-                        first = false;
-                    } else {
-                        min[channel] = std::min(min[channel], colour);
-                        max[channel] = std::max(max[channel], colour);
-                    }
+                    min[channel] = std::min(min[channel], colour);
+                    max[channel] = std::max(max[channel], colour);
                 }
             }
         }

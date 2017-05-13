@@ -3,7 +3,7 @@
  
  A simple front-end for the projection.cpp and fourierslice.cpp programs.
  
- Rado Faletič (rado.faletic@me.com), 11th April 2017
+ Rado Faletič (rado.faletic@me.com), 13th April 2017
  */
 
 #include <iostream>
@@ -57,6 +57,8 @@ int main(int argc, char* argv[])
     std::string outputFilename = "";
     std::string method = "projection";
     bool normalise = true;
+    bool fullWidth = false;
+    bool highQuality = false;
     
     std::vector<args> fswitch = get_args(argc, argv);
     if (fswitch.size() == 0) {
@@ -70,7 +72,10 @@ int main(int argc, char* argv[])
             std::cout << "below is a list of flags:" << std::endl << std::endl;
             std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
-            std::cout << "--normalise=<yes|no>" << std::endl << "\tnormalise the projections (" << (normalise ? "yes" : "no") << ")" << std::endl << std::endl;
+            std::cout << "--normalise=<yes|no>" << std::endl << "\tnormalise the projections (" << (!normalise ? "no" : "yes") << ")" << std::endl;
+            std::cout << "--fullwidth=<yes|no>" << std::endl << "\tkeep the full width of projection data (" << (fullWidth ? "yes" : "no") << ")" << std::endl;
+            std::cout << "--highquality=<yes|no>" << std::endl << "\tuse the high-quality option (" << (highQuality ? "yes" : "no") << ")" << std::endl;
+            std::cout << std::endl;
             return 1;
         } else if (fswitch[i].var("input") || fswitch[i].var("i")) {
             inputFilename = fswitch[i].val();
@@ -79,17 +84,19 @@ int main(int argc, char* argv[])
         } else if (fswitch[i].var("normalise") || fswitch[i].var("normalize")) {
             std::string n = fswitch[i].val();
             normalise = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE") ? false : true;
+        } else if (fswitch[i].var("fullwidth") || fswitch[i].var("full-width")) {
+            std::string n = fswitch[i].val();
+            fullWidth = (n == "yes" || n == "YES" || n == "y" || n == "Y" || n == "1" || n == "true" || n == "TRUE" || n == "on" || n == "ON") ? true : false;
+        } else if (fswitch[i].var("highquality") || fswitch[i].var("high-quality") || fswitch[i].var("hq")) {
+            std::string n = fswitch[i].val();
+            highQuality = (n == "yes" || n == "YES" || n == "y" || n == "Y" || n == "1" || n == "true" || n == "TRUE" || n == "on" || n == "ON") ? true : false;
         } else {
             std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
             throw; return 1;
         }
     }
     
-    if (method == "fourierslice") {
-        
-    } else {
-        projections(inputFilename, outputFilename, normalise);
-    }
+    projections(inputFilename, outputFilename, normalise, fullWidth, highQuality);
     
     return 0;
 }

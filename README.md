@@ -1,6 +1,6 @@
 # README #
 
-version 0.3
+version 0.4
 
 This program (code-named ‘TransForm’) produces a sinogram from any input image.
 
@@ -11,9 +11,16 @@ Very simply, this program produces a sinogram of any input image.
 However, there are several enhancements and caveats to be aware of
 
 1. This program is capable of using (and producing) multi-colour images. Each colour channel is treated separately, and then recombined at the end.
-2. However, not that in order to achieve acceptable results, any transparency is flattened prior to running the code.
-3. Each projection angle is achieved by rotating the original image. This, necessarily, introduces artifacts. Sorry, no way around this without reverting to more complex (and expensive) algorithms.
+2. However, note that in order to achieve acceptable results, any transparency is flattened prior to running the code.
+3. Each projection angle is achieved by rotating the original image. This, necessarily, introduces artifacts. Sorry, no way around this without reverting to more complex (and expensive) algorithms — this one is already O(N³). The `--highquality` run-time option limits the production of artifacts, but at a significant computation cost, O(8×N³).
 4. Whilst the code does its best to utilise threading, it can still be rather slow (especially for images in the megapixel range).
+
+### Run-time options ###
+    --input=<inputfile>
+    --output=<outputfile>
+    --normalise=<yes|no>
+    --fullwidth=<yes|no>
+    --highquality=<yes|no>
 
 ### How to build the program ###
 
