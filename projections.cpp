@@ -195,6 +195,14 @@ void projections(const std::string& inputFilename,
 #ifdef DEBUG
     std::cout << std::endl << "setting up…" << std::endl;
 #endif
+    Magick::Color transparentBlack("black");
+    switch (nChannels) {
+        case 4:
+        break;
+        default:
+        transparentBlack.alpha(1.0);
+        break;
+    }
     size_t oCols = originalImage->columns();
     size_t oRows = originalImage->rows();
     originalImage->modifyImage();
@@ -243,20 +251,17 @@ void projections(const std::string& inputFilename,
     squareImage->modifyImage();
     Magick::Geometry square(resolution, resolution);
     square.aspect(true);
-    if (oCols != oRows || highQuality) {
+    if (fullWidth) {
+        size_t fittedResolution = std::ceil(std::sqrt((resolution * resolution) / 2.0));
+        Magick::Geometry fittedSquare(fittedResolution, fittedResolution);
+        squareImage->resize(fittedSquare, Magick::MitchellFilter);
+        squareImage->extent(square, transparentBlack, Magick::CenterGravity);
+    } else if (oCols != oRows || highQuality) {
         squareImage->resize(square, Magick::MitchellFilter);
     }
     std::vector< colourValarray > outputData(resolution);
     
     // set the default background colour to be transparent black
-    Magick::Color transparentBlack("black");
-    switch (nChannels) {
-        case 4:
-            break;
-        default:
-            transparentBlack.alpha(1.0);
-            break;
-    }
     squareImage->backgroundColor(transparentBlack);
     
     
@@ -266,8 +271,12 @@ void projections(const std::string& inputFilename,
     
 #ifdef DEBUG
     std::cout << std::endl << "performing ray tracing";
-    if (!normalise) {
+    if (fullWidth && !normalise) {
+        std::cout << " (full projection width & no normalisation)";
+    } else if (!normalise) {
         std::cout << " (no normalisation)";
+    } else if (fullWidth) {
+        std::cout << " (full projection width)";
     }
     std::cout << "… ";
     size_t percentage = 0;
