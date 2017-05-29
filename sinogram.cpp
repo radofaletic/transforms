@@ -57,6 +57,7 @@ int main(int argc, char* argv[])
     std::string outputFilename = "";
     std::string method = "projection";
     bool normalise = true;
+    bool harmonisedScaling = false;
     bool fullWidth = false;
     bool highQuality = false;
     
@@ -73,6 +74,7 @@ int main(int argc, char* argv[])
             std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename << ")" << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
             std::cout << "--normalise=<yes|no>" << std::endl << "\tnormalise the projections (" << (!normalise ? "no" : "yes") << ")" << std::endl;
+            std::cout << "--harmonisedScaling=<yes|no>" << std::endl << "\tscale all colours by the same amounts (" << (harmonisedScaling ? "yes" : "no") << ")" << std::endl;
             std::cout << "--fullwidth=<yes|no>" << std::endl << "\tkeep the full width of projection data (" << (fullWidth ? "yes" : "no") << ")" << std::endl;
             std::cout << "--highquality=<yes|no>" << std::endl << "\tuse the high-quality option (" << (highQuality ? "yes" : "no") << ")" << std::endl;
             std::cout << std::endl;
@@ -84,19 +86,22 @@ int main(int argc, char* argv[])
         } else if (fswitch[i].var("normalise") || fswitch[i].var("normalize")) {
             std::string n = fswitch[i].val();
             normalise = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE") ? false : true;
+        } else if (fswitch[i].var("harmonise") || fswitch[i].var("harmonize") || fswitch[i].var("harmonised") || fswitch[i].var("harmonized") || fswitch[i].var("harmonisedScaling") || fswitch[i].var("harmonizedScaling")) {
+            std::string y = fswitch[i].val();
+            harmonisedScaling = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch[i].var("fullwidth") || fswitch[i].var("full-width")) {
-            std::string n = fswitch[i].val();
-            fullWidth = (n == "yes" || n == "YES" || n == "y" || n == "Y" || n == "1" || n == "true" || n == "TRUE" || n == "on" || n == "ON") ? true : false;
+            std::string y = fswitch[i].val();
+            fullWidth = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch[i].var("highquality") || fswitch[i].var("high-quality") || fswitch[i].var("hq")) {
-            std::string n = fswitch[i].val();
-            highQuality = (n == "yes" || n == "YES" || n == "y" || n == "Y" || n == "1" || n == "true" || n == "TRUE" || n == "on" || n == "ON") ? true : false;
+            std::string y = fswitch[i].val();
+            highQuality = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else {
             std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
             throw; return 1;
         }
     }
     
-    projections(inputFilename, outputFilename, normalise, fullWidth, highQuality);
+    projections(inputFilename, outputFilename, normalise, harmonisedScaling, fullWidth, highQuality);
     
     return 0;
 }

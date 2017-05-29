@@ -97,6 +97,7 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
 void projections(const std::string& inputFilename,
                  std::string outputFilename,
                  const bool& normalise,
+                 const bool& harmonisedScaling,
                  const bool& fullWidth,
                  const bool& highQuality)
 {
@@ -152,6 +153,10 @@ void projections(const std::string& inputFilename,
     std::valarray<double> minOriginalPixelValue(1.0, nChannels);
     std::valarray<double> maxOriginalPixelValue(0.0, nChannels);
     getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
+    if (harmonisedScaling) {
+        minOriginalPixelValue.resize(nChannels, minOriginalPixelValue.min());
+        maxOriginalPixelValue.resize(nChannels, maxOriginalPixelValue.min());
+    }
     std::string originalImageFiletype = originalImage->magick();
 #ifdef DEBUG
     std::cout << " " << originalImageFiletype << "… " << nChannels << " colour" << ((nChannels != 1) ? "s" : "");
@@ -159,21 +164,27 @@ void projections(const std::string& inputFilename,
         std::cout << " (plus opacity)";
     }
     std::cout << std::endl;
-    std::cout << "colour range: (";
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
-        if (channel) {
-            std::cout << ", ";
+    std::cout << "colour range: ";
+    if (harmonisedScaling) {
+        std::cout << "(" << minOriginalPixelValue[0] << ") – (" << maxOriginalPixelValue[0] << ") harmonised scaling";
+    } else {
+        std::cout << "(";
+        for (unsigned short int channel=0; channel<nChannels; channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << minOriginalPixelValue[channel];
         }
-        std::cout << minOriginalPixelValue[channel];
-    }
-    std::cout << ") – (";
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
-        if (channel) {
-            std::cout << ", ";
+        std::cout << ") – (";
+        for (unsigned short int channel=0; channel<nChannels; channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << maxOriginalPixelValue[channel];
         }
-        std::cout << maxOriginalPixelValue[channel];
+        std::cout << ")";
     }
-    std::cout << ")" << std::endl;
+    std::cout << std::endl;
 #endif
     
     
@@ -217,7 +228,7 @@ void projections(const std::string& inputFilename,
     // stretch the image into a perfect square, and double the resolution if the high-quality option is enabled
     size_t resolution = std::max(oCols, oRows);
 #ifdef DEBUG
-    std::cout << " · settings resolution: " << resolution;
+    std::cout << " · setting resolution: " << resolution;
 #endif
     if (highQuality) {
         resolution *= 2;
@@ -342,6 +353,10 @@ void projections(const std::string& inputFilename,
             minPixelValue[channel] = std::min(minPixelValue[channel], outputData[angle].min(channel));
             maxPixelValue[channel] = std::max(maxPixelValue[channel], outputData[angle].max(channel));
         }
+    }
+    if (harmonisedScaling) {
+        minPixelValue.resize(nChannels, minPixelValue.min());
+        maxPixelValue.resize(nChannels, maxPixelValue.min());
     }
     std::valarray<double> scale(1.0, nChannels);
     std::valarray<double> shift(0.0, nChannels);
