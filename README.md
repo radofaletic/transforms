@@ -2,7 +2,7 @@
 
 version 0.4
 
-This program (code-named ‘TransForm’) produces a sinogram from any input image.
+This program produces a sinogram from any input image.
 
 ### What does this program do? ###
 
@@ -28,7 +28,7 @@ There’s a Makefile in the directory. Simply comment/uncomment the relevant CXX
 
 ### Requirements ###
 
-The GraphicsMagick (http://www.graphicsmagick.org/) library is required (for the Magick++ development tools), which itself depends on many other libraries.
+The GraphicsMagick (http://www.graphicsmagick.org/) library is required (for the Magick++ development tools), which itself depends on many other libraries (libpng, libjpeg, libtiff, libxml, etc.). Note that many pre-compiled versions of GraphicsMagick will be sub-optimal or unsuitable. You will most likely need to build a custom version of the library, in particular the library build should be configured with the `--with-quantum-depth=16` option.
 
 ### Further information ###
 
