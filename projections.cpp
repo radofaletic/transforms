@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 13th May 2017
+ Rado Faletič (rado.faletic@me.com), 30th May 2017
  */
 
 #ifdef DEBUG
@@ -99,9 +99,11 @@ void projections(const std::string& inputFilename,
                  const bool& normalise,
                  const bool& harmonisedScaling,
                  const bool& fullWidth,
-                 const bool& highQuality)
+                 const bool& highQuality,
+                 const bool& thumbnail)
 {
     Magick::InitializeMagick(nullptr);
+    const size_t thumbnailSize = 240;
     
     
     /*
@@ -148,6 +150,20 @@ void projections(const std::string& inputFilename,
         case Magick::UndefinedOrientation: default:
             break;
     }
+    size_t oCols = originalImage->columns();
+    size_t oRows = originalImage->rows();
+    if (thumbnail && (oCols > thumbnailSize || oRows > thumbnailSize)) {
+        size_t thumbCols = oCols;
+        size_t thumbRows = oRows;
+        if (thumbCols == std::max(oCols, oRows)) {
+            thumbCols = thumbnailSize;
+            thumbRows = std::ceil(double(thumbnailSize * oRows) / double(oCols));
+        } else {
+            thumbCols = std::ceil(double(thumbnailSize * oCols) / double(oRows));
+            thumbRows = thumbnailSize;
+        }
+        originalImage->resize(Magick::Geometry(thumbCols, thumbRows), Magick::MitchellFilter);
+    }
     
     // find the minimum and maximum values in each colour channel
     std::valarray<double> minOriginalPixelValue(1.0, nChannels);
@@ -155,7 +171,7 @@ void projections(const std::string& inputFilename,
     getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
     if (harmonisedScaling) {
         minOriginalPixelValue.resize(nChannels, minOriginalPixelValue.min());
-        maxOriginalPixelValue.resize(nChannels, maxOriginalPixelValue.min());
+        maxOriginalPixelValue.resize(nChannels, maxOriginalPixelValue.max());
     }
     std::string originalImageFiletype = originalImage->magick();
 #ifdef DEBUG
@@ -165,9 +181,7 @@ void projections(const std::string& inputFilename,
     }
     std::cout << std::endl;
     std::cout << "colour range: ";
-    if (harmonisedScaling) {
-        std::cout << "(" << minOriginalPixelValue[0] << ") – (" << maxOriginalPixelValue[0] << ") harmonised scaling";
-    } else {
+    if (!harmonisedScaling) {
         std::cout << "(";
         for (unsigned short int channel=0; channel<nChannels; channel++) {
             if (channel) {
@@ -183,6 +197,8 @@ void projections(const std::string& inputFilename,
             std::cout << maxOriginalPixelValue[channel];
         }
         std::cout << ")";
+    } else {
+        std::cout << "(" << minOriginalPixelValue[0] << " – " << maxOriginalPixelValue[0] << ") (harmonised scaling)";
     }
     std::cout << std::endl;
 #endif
@@ -203,8 +219,8 @@ void projections(const std::string& inputFilename,
         transparentBlack.alpha(1.0);
         break;
     }
-    size_t oCols = originalImage->columns();
-    size_t oRows = originalImage->rows();
+    oCols = originalImage->columns();
+    oRows = originalImage->rows();
     originalImage->modifyImage();
     originalImage->quality(100);
     // convert the image to a more useful type
@@ -237,6 +253,9 @@ void projections(const std::string& inputFilename,
     size_t resolution = std::max(oCols, oRows);
 #ifdef DEBUG
     std::cout << " · setting resolution: " << resolution;
+    if (thumbnail) {
+        std::cout << " (thumbnail)";
+    }
 #endif
     if (highQuality) {
         resolution *= 2;
@@ -271,7 +290,9 @@ void projections(const std::string& inputFilename,
     
 #ifdef DEBUG
     std::cout << std::endl << "performing ray tracing";
-    if (fullWidth && !normalise) {
+    if (thumbnail) {
+        std::cout << " (creating thumbnail)";
+    } else if (fullWidth && !normalise) {
         std::cout << " (full projection width & no normalisation)";
     } else if (!normalise) {
         std::cout << " (no normalisation)";
@@ -365,7 +386,7 @@ void projections(const std::string& inputFilename,
     }
     if (harmonisedScaling) {
         minPixelValue.resize(nChannels, minPixelValue.min());
-        maxPixelValue.resize(nChannels, maxPixelValue.min());
+        maxPixelValue.resize(nChannels, maxPixelValue.max());
     }
     std::valarray<double> scale(1.0, nChannels);
     std::valarray<double> shift(0.0, nChannels);
