@@ -8,6 +8,7 @@
 *.so
 main
 sinogram
+aws-lambda/sinogram
 
 # OS generated files #
 ######################
@@ -25,5 +26,6 @@ Thumbs.db
 ############################
 images/
 libraries/
-aws-lambda-thumbnail/node_modules/
+aws-lambda/node_modules/*
+aws-lambda/node_modules/.*
 *.xcworkspace/

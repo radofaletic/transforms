@@ -23,10 +23,11 @@ OBJS = magickhelpers.o projections.o
 default: sinogram
 
 sinogram: $(OBJS)
+	/bin/cp sinogram aws-lambda
 
 magickhelpers.o: magickhelpers.cpp magickhelpers.h
 
 projections.o: magickhelpers.h projections.cpp projections.h
 
 clean:
-	/bin/rm -f *.o sinogram
+	/bin/rm -f *.o sinogram aws-lambda/sinogram

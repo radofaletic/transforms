@@ -4,7 +4,7 @@
     "description": "AWS Lambda code to perform TransForm",
     "main": "index.js",
     "scripts": {
-        "start": "node index.js"
+#        "start": "node index.js"
     },
     "author": "Rado Faletič",
     "license": "UNLICENSED",
