@@ -25,6 +25,5 @@ Thumbs.db
 ############################
 images/
 libraries/
-aws-lambda/node_modules/*
-aws-lambda/node_modules/.*
+aws-lambda-thumbnail/node_modules/
 *.xcworkspace/

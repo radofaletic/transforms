@@ -37,7 +37,7 @@ std::vector<args> get_args(const int& argc, char* argv[]) {
             std::string::size_type f2 = istring.find("=");
             if (f2 == std::string::npos) {
                 std::string iVar = istring.substr(f1);
-                std::string iVal = "yes";
+                std::string iVal = "on";
                 if (iVar.size() && iVal.size()) {
                     output.push_back(args(iVar, iVal));
                 }
