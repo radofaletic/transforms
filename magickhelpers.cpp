@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing Magick::Image data.
  
- Rado Faletič (rado.faletic@me.com), 13th May 2017
+ Rado Faletič (rado.faletic@me.com), 5th June 2017
  */
 
 
@@ -205,7 +205,7 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
 /*
  remove opacity from each pixel, creating new colour values by performing alpha blending of original colour values with the background colour
  */
-void flattenImage(Magick::Image* image, const size_t& nCols, const size_t& nRows, const size_t& nChannels)
+void flattenImage(Magick::Image* image, const size_t& nCols, const size_t& nRows, const unsigned short int& nChannels)
 {
     switch (image->type()) {
         case Magick::PaletteType:

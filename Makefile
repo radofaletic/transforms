@@ -2,7 +2,7 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 1st May 2017
+# Rado Faletič (rado.faletic@me.com), 5th June 2017
 #
 
 .SUFFIXES: .cpp .o .h
@@ -23,7 +23,6 @@ OBJS = magickhelpers.o projections.o
 default: sinogram
 
 sinogram: $(OBJS)
-	/bin/cp sinogram aws-lambda
 
 magickhelpers.o: magickhelpers.cpp magickhelpers.h
 

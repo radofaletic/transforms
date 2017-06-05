@@ -3,7 +3,7 @@
  
  Header for the magickhelpers file.
  
- Rado Faletič (rado.faletic@me.com), 10th May 2017
+ Rado Faletič (rado.faletic@me.com), 5th June 2017
  */
 
 #ifndef _MAGICKHELPERS_H_
@@ -33,7 +33,7 @@ void getMinMax(const Magick::Image*,
 void flattenImage(Magick::Image*,
                   const size_t&, // number of columns in the Image
                   const size_t&, // number of rows in the Image
-                  const size_t& // number of channels in the Image
+                  const unsigned short int& // number of channels in the Image
 );
 
 
