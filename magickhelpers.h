@@ -31,8 +31,8 @@ void getMinMax(const Magick::Image*,
 
 
 void flattenImage(Magick::Image*,
-                  const size_t&, // number of columns in the Image
-                  const size_t&, // number of rows in the Image
+                  const std::size_t&, // number of columns in the Image
+                  const std::size_t&, // number of rows in the Image
                   const unsigned short int& // number of channels in the Image
 );
 

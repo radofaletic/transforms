@@ -3,7 +3,7 @@
  
  A simple front-end for the projection.cpp and fourierslice.cpp programs.
  
- Rado Faletič (rado.faletic@me.com), 30th May 2017
+ Rado Faletič (rado.faletic@me.com), 5th June 2017
  */
 
 #include <iostream>
@@ -30,7 +30,7 @@ public:
 std::vector<args> get_args(const int& argc, char* argv[]) {
     std::vector<args> output;
     
-    for (size_t i=0; i<argc - 1; i++) {
+    for (std::size_t i=0; i<argc - 1; i++) {
         std::string istring(argv[i+1]);
         if (istring.substr(0,2) == std::string("--")) {
             std::string::size_type f1 = istring.find("--") + 2;
@@ -73,7 +73,7 @@ int main(int argc, char* argv[])
         fswitch[0].var() = "help";
         fswitch[0].val() = "";
     }
-    for (size_t i=0; i<fswitch.size(); i++) {
+    for (std::size_t i=0; i<fswitch.size(); i++) {
         if (fswitch[i].var("help")) {
             std::cout << "\nby Rado Faletič 2017" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
@@ -115,7 +115,7 @@ int main(int argc, char* argv[])
     if (inputFilename.size() > 1) {
         outputFilename = "";
     }
-    for (size_t i=0; i<inputFilename.size(); i++) {
+    for (std::size_t i=0; i<inputFilename.size(); i++) {
         if (inputFilename[i].size()) {
             projections(inputFilename[i], outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
         }
