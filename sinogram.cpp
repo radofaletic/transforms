@@ -30,7 +30,7 @@ public:
 std::vector<args> get_args(const int& argc, char* argv[]) {
     std::vector<args> output;
     
-    for (std::size_t i=0; i<argc - 1; i++) {
+    for (auto i=0; i<argc - 1; i++) {
         std::string istring(argv[i+1]);
         if (istring.substr(0,2) == std::string("--")) {
             std::string::size_type f1 = istring.find("--") + 2;
@@ -58,7 +58,7 @@ std::vector<args> get_args(const int& argc, char* argv[]) {
 
 int main(int argc, char* argv[])
 {
-    std::vector<std::string> inputFilename = { "" };
+    std::vector<std::string> inputFilenames = { "" };
     std::string outputFilename = "";
     std::string method = "projection";
     bool normalise = true;
@@ -67,18 +67,18 @@ int main(int argc, char* argv[])
     bool highQuality = false;
     bool thumbnail = false;
     
-    std::vector<args> fswitch = get_args(argc, argv);
-    if (fswitch.size() == 0) {
-        fswitch.resize(1);
-        fswitch[0].var() = "help";
-        fswitch[0].val() = "";
+    std::vector<args> fswitches = get_args(argc, argv);
+    if (fswitches.size() == 0) {
+        fswitches.resize(1);
+        fswitches[0].var() = "help";
+        fswitches[0].val() = "";
     }
-    for (std::size_t i=0; i<fswitch.size(); i++) {
-        if (fswitch[i].var("help")) {
+    for (const auto& fswitch : fswitches) {
+        if (fswitch.var("help")) {
             std::cout << "\nby Rado Faletič 2017" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
-            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilename[0] << ")" << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilenames[0] << ")" << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
             std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (" << (!normalise ? "off" : "on") << ")" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (" << (!harmonisedScaling ? "off" : "on") << ")" << std::endl;
@@ -87,37 +87,37 @@ int main(int argc, char* argv[])
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (" << (thumbnail ? "on" : "off") << ")" << std::endl;
             std::cout << std::endl;
             return 1;
-        } else if (fswitch[i].var("input") || fswitch[i].var("i")) {
-            inputFilename.push_back(fswitch[i].val());
-        } else if (fswitch[i].var("output") || fswitch[i].var("o")) {
-            outputFilename = fswitch[i].val();
-        } else if (fswitch[i].var("normalise") || fswitch[i].var("normalize")) {
-            std::string n = fswitch[i].val();
+        } else if (fswitch.var("input") || fswitch.var("i")) {
+            inputFilenames.push_back(fswitch.val());
+        } else if (fswitch.var("output") || fswitch.var("o")) {
+            outputFilename = fswitch.val();
+        } else if (fswitch.var("normalise") || fswitch.var("normalize")) {
+            std::string n = fswitch.val();
             normalise = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
-        } else if (fswitch[i].var("harmonise") || fswitch[i].var("harmonize") || fswitch[i].var("harmonised") || fswitch[i].var("harmonized") || fswitch[i].var("harmonisedscaling") || fswitch[i].var("harmonizedscaling") || fswitch[i].var("harmonisedScaling") || fswitch[i].var("harmonizedScaling")) {
-            std::string n = fswitch[i].val();
+        } else if (fswitch.var("harmonise") || fswitch.var("harmonize") || fswitch.var("harmonised") || fswitch.var("harmonized") || fswitch.var("harmonisedscaling") || fswitch.var("harmonizedscaling") || fswitch.var("harmonisedScaling") || fswitch.var("harmonizedScaling")) {
+            std::string n = fswitch.val();
             harmonisedScaling = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
-        } else if (fswitch[i].var("fullwidth") || fswitch[i].var("fullWidth") || fswitch[i].var("full-width")) {
-            std::string y = fswitch[i].val();
+        } else if (fswitch.var("fullwidth") || fswitch.var("fullWidth") || fswitch.var("full-width")) {
+            std::string y = fswitch.val();
             fullWidth = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
-        } else if (fswitch[i].var("highquality") || fswitch[i].var("high-quality") || fswitch[i].var("hq")) {
-            std::string y = fswitch[i].val();
+        } else if (fswitch.var("highquality") || fswitch.var("high-quality") || fswitch.var("hq")) {
+            std::string y = fswitch.val();
             highQuality = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
-        } else if (fswitch[i].var("thumbnail") || fswitch[i].var("thumb-nail")) {
-            std::string y = fswitch[i].val();
+        } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
+            std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else {
-            std::cout << "Unrecognised option '" << fswitch[i].var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
+            std::cout << "Unrecognised option '" << fswitch.var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
             throw; return 1;
         }
     }
     
-    if (inputFilename.size() > 1) {
+    if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
-    for (std::size_t i=0; i<inputFilename.size(); i++) {
-        if (inputFilename[i].size()) {
-            projections(inputFilename[i], outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
+    for (const auto& inputFilename : inputFilenames) {
+        if (inputFilename.size()) {
+            projections(inputFilename, outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
         }
     }
     

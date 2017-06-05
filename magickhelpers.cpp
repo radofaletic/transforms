@@ -108,7 +108,7 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
         backgroundColorRGB = originalImage->backgroundColor();
         backgroundColorGray = originalImage->backgroundColor();
     }
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
+    for (auto channel=0; channel<nChannels; channel++) {
         Magick::Image image = *originalImage;
         image.modifyImage();
         double backgroundColor = 0.0;
@@ -173,10 +173,10 @@ void getMinMax(const Magick::Image* originalImage, const unsigned short int& nCh
                 return;
                 break;
         }
-        for (std::size_t row=0; row<nRows; row++) {
+        for (auto row=0; row<nRows; row++) {
             const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, nCols, 1);
             const Magick::PixelPacket* rowOpacityPixels = (matte) ? opacityChannel.getConstPixels(0, row, nCols, 1) : nullptr;
-            for (std::size_t column=0; column<nCols; column++) {
+            for (auto column=0; column<nCols; column++) {
                 const Magick::PixelPacket* pixel = rowPixels + column;
                 const Magick::ColorGray pixelColour(*pixel);
                 double colour = pixelColour.shade();
@@ -240,10 +240,10 @@ void flattenImage(Magick::Image* image, const std::size_t& nCols, const std::siz
     }
     
     image->modifyImage();
-    for (std::size_t row=0; row<nRows; row++) {
+    for (auto row=0; row<nRows; row++) {
         Magick::PixelPacket* rowPixels = image->getPixels(0, row, nCols, 1);
         const Magick::PixelPacket* rowOpacityPixels = opacityChannel.getConstPixels(0, row, nCols, 1);
-        for (std::size_t column=0; column<nCols; column++) {
+        for (auto column=0; column<nCols; column++) {
             const double opacity = (Magick::ColorGray(*(rowOpacityPixels + column))).shade();
             if (opacity > 0.0) {
                 Magick::PixelPacket* pixel = rowPixels + column;

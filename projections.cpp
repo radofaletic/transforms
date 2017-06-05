@@ -39,7 +39,7 @@ public:
     double operator() (const std::size_t& n, const unsigned short int& channel = 0) const { return this->values_[channel * this->stride_ + n]; };
     std::size_t size() const { return this->stride_; };
     void resize(const std::size_t& size, const unsigned short int& channels = 1) { this->stride_ = size; this->values_.resize(this->stride_ * channels, 0.0); };
-    double min() const { double min = this->max(); for (std::size_t i=0; i<this->values_.size(); i++) { if (this->values_[i] > 0.0) min = std::min(min, this->values_[i]); }; return min; };
+    double min() const { double min = this->max(); for (const auto& value : values_) { if (value > 0.0) min = std::min(min, value); }; return min; };
     double max() const { return this->values_.max(); };
     double min(const unsigned short int& channel) const {
         double min = this->max(channel);
@@ -63,10 +63,10 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
     std::valarray<double> projectedColours(0.0, nChannels);
     const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, resolution, 1);
     double nonZero = 0.0;
-    for (std::size_t column=0; column<resolution; column++) {
+    for (auto column=0; column<resolution; column++) {
         const double alpha = (nChannels == 4) ? double(MaxRGB - *(indexes + row * resolution + column)) / double(MaxRGB) : 1.0 - (Magick::Color(*(rowPixels + column))).alpha();
         if (alpha > 0.0) {
-            for (unsigned short int channel=0; channel<nChannels; channel++) {
+            for (auto channel=0; channel<nChannels; channel++) {
                 switch (channel) {
                     case 0:
                         projectedColours[channel] += (nChannels == 1) ? alpha * (Magick::ColorGray(*(rowPixels + column))).shade() : alpha * (Magick::ColorRGB(*(rowPixels + column))).red();
@@ -85,7 +85,7 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
             nonZero += alpha;
         }
     }
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
+    for (auto channel=0; channel<nChannels; channel++) {
         (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / double(nonZero)) : 0.0;
     }
 }
@@ -183,14 +183,14 @@ void projections(const std::string& inputFilename,
     std::cout << "colour range: ";
     if (!harmonisedScaling) {
         std::cout << "(";
-        for (unsigned short int channel=0; channel<nChannels; channel++) {
+        for (auto channel=0; channel<nChannels; channel++) {
             if (channel) {
                 std::cout << ", ";
             }
             std::cout << minOriginalPixelValue[channel];
         }
         std::cout << ") – (";
-        for (unsigned short int channel=0; channel<nChannels; channel++) {
+        for (auto channel=0; channel<nChannels; channel++) {
             if (channel) {
                 std::cout << ", ";
             }
@@ -305,7 +305,7 @@ void projections(const std::string& inputFilename,
     std::cout << percentageString;
     std::cout.flush();
 #endif
-    for (std::size_t angle=0; angle<resolution; angle++) {
+    for (auto angle=0; angle<resolution; angle++) {
         Magick::Image aImage = *squareImage;
         aImage.modifyImage();
         if (angle) {
@@ -320,17 +320,17 @@ void projections(const std::string& inputFilename,
         outputData[angle].resize(resolution, nChannels);
         
         std::vector< std::future<void> > rayTracers;
-        for (std::size_t row=0; row<resolution; row++) {
+        for (auto row=0; row<resolution; row++) {
             rayTracers.push_back(std::async(std::launch::async, rayTrace, aImage, imageIndexes, resolution, row, nChannels, &(outputData[angle]), normalise));
         }
-        for (std::size_t i=0; i<rayTracers.size(); i++) {
-            rayTracers[i].get();
+        for (auto&& rayTracer : rayTracers) {
+            rayTracer.get();
         }
 #ifdef DEBUG
         unsigned short int newPercentage = double(100 * angle) / double(resolution);
         if (newPercentage != percentage) {
             percentage = newPercentage;
-            for (std::size_t ss=0; ss<percentageString.size(); ss++) {
+            for (const auto& ss : percentageString) {
                 std::cout << "\b";
             }
             std::ostringstream percentageStream;
@@ -343,7 +343,7 @@ void projections(const std::string& inputFilename,
     }
     delete squareImage;
 #ifdef DEBUG
-    for (std::size_t i=0; i<percentageString.size(); i++) {
+    for (const auto& i : percentageString) {
         std::cout << "\b";
     }
     std::cout << "100%… done" << std::endl;
@@ -374,12 +374,12 @@ void projections(const std::string& inputFilename,
 #endif
     std::valarray<double> minPixelValue(1.0, nChannels);
     std::valarray<double> maxPixelValue(0.0, nChannels);
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
+    for (auto channel=0; channel<nChannels; channel++) {
         minPixelValue[channel] = outputData[0].min(channel);
     }
     
-    for (std::size_t angle=0; angle<resolution; angle++) {
-        for (unsigned short int channel=0; channel<nChannels; channel++) {
+    for (auto angle=0; angle<resolution; angle++) {
+        for (auto channel=0; channel<nChannels; channel++) {
             minPixelValue[channel] = std::min(minPixelValue[channel], outputData[angle].min(channel));
             maxPixelValue[channel] = std::max(maxPixelValue[channel], outputData[angle].max(channel));
         }
@@ -390,7 +390,7 @@ void projections(const std::string& inputFilename,
     }
     std::valarray<double> scale(1.0, nChannels);
     std::valarray<double> shift(0.0, nChannels);
-    for (unsigned short int channel=0; channel<nChannels; channel++) {
+    for (auto channel=0; channel<nChannels; channel++) {
         scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((maxOriginalPixelValue[channel] - minOriginalPixelValue[channel]) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
         shift[channel] = minOriginalPixelValue[channel] - scale[channel] * minPixelValue[channel];
     }
@@ -416,9 +416,9 @@ void projections(const std::string& inputFilename,
         default:
             break;
     }
-    for (std::size_t y=0; y<resolution; y++) {
+    for (auto y=0; y<resolution; y++) {
         Magick::PixelPacket* outputRowPixelCache = outputImage.getPixels(0, y, resolution, 1);
-        for (std::size_t x=0; x<resolution; x++) {
+        for (auto x=0; x<resolution; x++) {
             Magick::Quantum colorQuantum = 0;
             Magick::Color color(colorQuantum, colorQuantum, colorQuantum, OpaqueOpacity);
             switch (nChannels) {
