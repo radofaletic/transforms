@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 5th June 2017
+ Rado Faletič (rado.faletic@me.com), 7th June 2017
  */
 
 #ifdef DEBUG
@@ -64,21 +64,22 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
     const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, resolution, 1);
     double nonZero = 0.0;
     for (auto column=0; column<resolution; column++) {
-        const double alpha = (nChannels == 4) ? double(MaxRGB - *(indexes + row * resolution + column)) / double(MaxRGB) : 1.0 - (Magick::Color(*(rowPixels + column))).alpha();
+        const Magick::Color pixelColour = Magick::Color(*(rowPixels + column));
+        const double alpha = (MaxRGB - ((nChannels == 4) ? *(indexes + row * resolution + column) : pixelColour.alphaQuantum())) / MaxRGBDouble;
         if (alpha > 0.0) {
             for (auto channel=0; channel<nChannels; channel++) {
                 switch (channel) {
                     case 0:
-                        projectedColours[channel] += (nChannels == 1) ? alpha * (Magick::ColorGray(*(rowPixels + column))).shade() : alpha * (Magick::ColorRGB(*(rowPixels + column))).red();
+                        projectedColours[channel] += alpha * pixelColour.redQuantum();
                         break;
                     case 1:
-                        projectedColours[channel] += alpha * (Magick::ColorRGB(*(rowPixels + column))).green();
+                        projectedColours[channel] += alpha * pixelColour.greenQuantum();
                         break;
                     case 2:
-                        projectedColours[channel] += alpha * (Magick::ColorRGB(*(rowPixels + column))).blue();
+                        projectedColours[channel] += alpha * pixelColour.blueQuantum();
                         break;
                     case 3:
-                        projectedColours[channel] += alpha * (Magick::ColorRGB(*(rowPixels + column))).alpha();
+                        projectedColours[channel] += alpha * pixelColour.alphaQuantum();
                         break;
                 }
             }
