@@ -2,14 +2,14 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 5th June 2017
+# Rado Faletič (rado.faletic@me.com), 9th June 2017
 #
 
 .SUFFIXES: .cpp .o .h
 
-#CXXFLAGS = -std=c++11 -g -O0 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # debugging
-CXXFLAGS = -std=c++11 -O3 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # macOS
-#CXXFLAGS = -std=c++11 -O3 -DDEBUG -static `./libraries/bin/GraphicsMagick++-config --cxxflags` # Linux
+#CXXFLAGS = -std=c++14 -g -O0 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # debugging
+CXXFLAGS = -std=c++14 -O3 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # macOS
+#CXXFLAGS = -std=c++14 -O3 -DDEBUG -static `./libraries/bin/GraphicsMagick++-config --cxxflags` # Linux
 
 CPPFLAGS = -I. `./libraries/bin/GraphicsMagick++-config --cppflags`
 

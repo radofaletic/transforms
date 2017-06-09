@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 7th June 2017
+ Rado Faletič (rado.faletic@me.com), 9th June 2017
  */
 
 #ifdef DEBUG
@@ -65,8 +65,9 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
     double nonZero = 0.0;
     for (auto column=0; column<resolution; column++) {
         const Magick::Color pixelColour = Magick::Color(*(rowPixels + column));
-        const double alpha = (MaxRGB - ((nChannels == 4) ? *(indexes + row * resolution + column) : pixelColour.alphaQuantum())) / MaxRGBDouble;
-        if (alpha > 0.0) {
+        const Magick::Quantum alphaInt = MaxRGB - ((nChannels == 4) ? *(indexes + row * resolution + column) : pixelColour.alphaQuantum());
+        if (alphaInt > 0) {
+            const double alpha = alphaInt / MaxRGBDouble;
             for (auto channel=0; channel<nChannels; channel++) {
                 switch (channel) {
                     case 0:
@@ -280,6 +281,9 @@ void projections(const std::string& inputFilename,
         squareImage->resize(square, Magick::MitchellFilter);
     }
     std::vector< colourValarray > outputData(resolution);
+    for (auto angle=0; angle<resolution; angle++) {
+        outputData[angle].resize(resolution, nChannels);
+    }
     
     // set the default background colour to be transparent black
     squareImage->backgroundColor(transparentBlack);
@@ -307,7 +311,7 @@ void projections(const std::string& inputFilename,
     std::cout.flush();
 #endif
     for (auto angle=0; angle<resolution; angle++) {
-        Magick::Image aImage = *squareImage;
+        Magick::Image aImage(*squareImage);
         aImage.modifyImage();
         if (angle) {
             aImage.rotate(-double(angle * 180) / double(resolution));
@@ -317,8 +321,7 @@ void projections(const std::string& inputFilename,
             square.yOff((aRows > resolution) ? double(aRows - resolution) / 2.0 : 0);
             aImage.crop(square);
         }
-        const Magick::IndexPacket* imageIndexes = (nChannels == 4) ? aImage.getIndexes() : nullptr;
-        outputData[angle].resize(resolution, nChannels);
+        const Magick::IndexPacket* imageIndexes = (nChannels == 4) ? aImage.getConstIndexes() : nullptr;
         
         std::vector< std::future<void> > rayTracers;
         for (auto row=0; row<resolution; row++) {
