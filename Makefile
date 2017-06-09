@@ -24,9 +24,9 @@ default: sinogram
 
 sinogram: $(OBJS)
 
-magickhelpers.o: magickhelpers.cpp magickhelpers.h
+magickhelpers.o: magickhelpers.cpp magickhelpers.hpp
 
-projections.o: magickhelpers.h projections.cpp projections.h
+projections.o: magickhelpers.hpp projections.cpp projections.hpp
 
 clean:
 	/bin/rm -f *.o sinogram aws-lambda/sinogram

@@ -3,7 +3,7 @@
  
  A simple front-end for the projection.cpp and fourierslice.cpp programs.
  
- Rado Faletič (rado.faletic@me.com), 5th June 2017
+ Rado Faletič (rado.faletic@me.com), 9th June 2017
  */
 
 #include <iostream>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "projections.h"
+#include "projections.hpp"
 
 class args {
 private:

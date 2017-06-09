@@ -19,8 +19,8 @@
 
 #include <Magick++.h>
 
-#include "magickhelpers.h"
-#include "projections.h"
+#include "magickhelpers.hpp"
+#include "projections.hpp"
 
 
 /*

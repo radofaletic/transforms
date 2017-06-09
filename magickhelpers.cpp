@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing Magick::Image data.
  
- Rado Faletič (rado.faletic@me.com), 5th June 2017
+ Rado Faletič (rado.faletic@me.com), 9th June 2017
  */
 
 
@@ -11,7 +11,7 @@
 
 #include <Magick++.h>
 
-#include "magickhelpers.h"
+#include "magickhelpers.hpp"
 
 
 /*
