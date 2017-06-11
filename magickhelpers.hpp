@@ -1,9 +1,9 @@
 /*
- magickhelpers.h
+ magickhelpers.hpp
  
  Header for the magickhelpers file.
  
- Rado Faletič (rado.faletic@me.com), 5th June 2017
+ Rado Faletič (rado.faletic@me.com), 11th June 2017
  */
 
 #ifndef _MAGICKHELPERS_H_
@@ -22,10 +22,10 @@ void readImage(Magick::Image*,
 );
 
 
-void getMinMax(const Magick::Image*,
+void getMinMax(const Magick::Image&,
                const unsigned short int&, // number of channels in the Image
-               std::valarray<double>&, // min to return
-               std::valarray<double>&, // max to return
+               std::valarray<Magick::Quantum>&, // min to return
+               std::valarray<Magick::Quantum>&, // max to return
                const bool& = false // whether the Image has a matte channel
 );
 

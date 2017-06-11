@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 9th June 2017
+ Rado Faletič (rado.faletic@me.com), 11th June 2017
  */
 
 #ifdef DEBUG
@@ -88,7 +88,7 @@ void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, co
         }
     }
     for (auto channel=0; channel<nChannels; channel++) {
-        (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / double(nonZero)) : 0.0;
+        (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / nonZero) : 0.0;
     }
 }
 
@@ -168,9 +168,9 @@ void projections(const std::string& inputFilename,
     }
     
     // find the minimum and maximum values in each colour channel
-    std::valarray<double> minOriginalPixelValue(1.0, nChannels);
-    std::valarray<double> maxOriginalPixelValue(0.0, nChannels);
-    getMinMax(originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
+    std::valarray<Magick::Quantum> minOriginalPixelValue(MaxRGB, nChannels);
+    std::valarray<Magick::Quantum> maxOriginalPixelValue(Magick::Quantum(0), nChannels);
+    getMinMax(*originalImage, nChannels, minOriginalPixelValue, maxOriginalPixelValue, matte);
     if (harmonisedScaling) {
         minOriginalPixelValue.resize(nChannels, minOriginalPixelValue.min());
         maxOriginalPixelValue.resize(nChannels, maxOriginalPixelValue.max());
@@ -189,18 +189,18 @@ void projections(const std::string& inputFilename,
             if (channel) {
                 std::cout << ", ";
             }
-            std::cout << minOriginalPixelValue[channel];
+            std::cout << minOriginalPixelValue[channel] / MaxRGBDouble;
         }
         std::cout << ") – (";
         for (auto channel=0; channel<nChannels; channel++) {
             if (channel) {
                 std::cout << ", ";
             }
-            std::cout << maxOriginalPixelValue[channel];
+            std::cout << maxOriginalPixelValue[channel] / MaxRGBDouble;
         }
         std::cout << ")";
     } else {
-        std::cout << "(" << minOriginalPixelValue[0] << " – " << maxOriginalPixelValue[0] << ") (harmonised scaling)";
+        std::cout << "(" << minOriginalPixelValue[0] / MaxRGBDouble << " – " << maxOriginalPixelValue[0] / MaxRGBDouble << ") (harmonised scaling)";
     }
     std::cout << std::endl;
 #endif
@@ -395,8 +395,8 @@ void projections(const std::string& inputFilename,
     std::valarray<double> scale(1.0, nChannels);
     std::valarray<double> shift(0.0, nChannels);
     for (auto channel=0; channel<nChannels; channel++) {
-        scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((maxOriginalPixelValue[channel] - minOriginalPixelValue[channel]) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
-        shift[channel] = minOriginalPixelValue[channel] - scale[channel] * minPixelValue[channel];
+        scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((double(maxOriginalPixelValue[channel]) - double(minOriginalPixelValue[channel])) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
+        shift[channel] = double(minOriginalPixelValue[channel]) - scale[channel] * minPixelValue[channel];
     }
     
     Magick::Geometry outputGeometry(resolution, resolution);
@@ -427,27 +427,27 @@ void projections(const std::string& inputFilename,
             Magick::Color color(colorQuantum, colorQuantum, colorQuantum, OpaqueOpacity);
             switch (nChannels) {
                 case 1:
-                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
+                    colorQuantum = (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
                     color.greenQuantum(colorQuantum);
                     color.blueQuantum(colorQuantum);
                     break;
                 case 3:
-                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
+                    colorQuantum = (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale[1] * outputData[x](y, 1) + shift[1]);
+                    colorQuantum = (scale[1] * outputData[x](y, 1) + shift[1]);
                     color.greenQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale[2] * outputData[x](y, 2) + shift[2]);
+                    colorQuantum = (scale[2] * outputData[x](y, 2) + shift[2]);
                     color.blueQuantum(colorQuantum);
                     break;
                 case 4:
-                    colorQuantum = MaxRGBDouble * (scale[0] * outputData[x](y, 0) + shift[0]);
+                    colorQuantum = (scale[0] * outputData[x](y, 0) + shift[0]);
                     color.redQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale[1] * outputData[x](y, 1) + shift[1]);
+                    colorQuantum = (scale[1] * outputData[x](y, 1) + shift[1]);
                     color.greenQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale[2] * outputData[x](y, 2) + shift[2]);
+                    colorQuantum = (scale[2] * outputData[x](y, 2) + shift[2]);
                     color.blueQuantum(colorQuantum);
-                    colorQuantum = MaxRGBDouble * (scale[3] * outputData[x](y, 3) + shift[3]);
+                    colorQuantum = (scale[3] * outputData[x](y, 3) + shift[3]);
                     color.alphaQuantum(colorQuantum);
                     break;
                 default:

@@ -1,9 +1,9 @@
 /*
- projections.h
+ projections.hpp
  
  Header for the main projections.ccp programme files.
  
- Rado Faletič (rado.faletic@me.com), 30th May 2017
+ Rado Faletič (rado.faletic@me.com), 9th June 2017
  */
 
 #ifndef _PROJECTIONS_H_

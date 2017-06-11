@@ -3,11 +3,12 @@
  
  Functions to assist with pre-processing Magick::Image data.
  
- Rado Faletič (rado.faletic@me.com), 9th June 2017
+ Rado Faletič (rado.faletic@me.com), 11th June 2017
  */
 
 
 #include <string>
+#include <valarray>
 
 #include <Magick++.h>
 
@@ -89,107 +90,67 @@ void readImage(Magick::Image* image, const std::string& inputFilename, unsigned 
 /*
  get the minimum and maximum (double precision) scalar values from an image, looking across all colour channels and taking into account pixel opacity
  */
-void getMinMax(const Magick::Image* originalImage, const unsigned short int& nChannels, std::valarray<double>& min, std::valarray<double>& max, const bool& matte)
+void getMinMax(const Magick::Image& image, const unsigned short int& nChannels, std::valarray<Magick::Quantum>& min, std::valarray<Magick::Quantum>& max, const bool& matte)
 {
     if (min.size() != nChannels) {
-        min.resize(nChannels, 1.0);
+        min.resize(nChannels, MaxRGB);
     }
     if (max.size() != nChannels) {
-        max.resize(nChannels, 0.0);
+        max.resize(nChannels, Magick::Quantum(0));
     }
-    const std::size_t nCols = originalImage->columns();
-    const std::size_t nRows = originalImage->rows();
-    Magick::Image opacityChannel = (matte) ? *originalImage : nullptr;
-    Magick::ColorRGB backgroundColorRGB;
-    Magick::ColorGray backgroundColorGray;
+    const std::size_t nCols = image.columns();
+    const std::size_t nRows = image.rows();
+    std::valarray<Magick::Quantum> backgroundColour(Magick::Quantum(0), nChannels);
     if (matte) {
-        opacityChannel.modifyImage();
-        opacityChannel.channel(Magick::OpacityChannel);
-        backgroundColorRGB = originalImage->backgroundColor();
-        backgroundColorGray = originalImage->backgroundColor();
+        Magick::Color magickBackgroundColour = image.backgroundColor();
+        for (auto channel=0; channel<nChannels; channel++) {
+            switch (channel) {
+                case 0:
+                    backgroundColour[channel] = magickBackgroundColour.redQuantum();
+                    break;
+                case 1:
+                    backgroundColour[channel] = magickBackgroundColour.greenQuantum();
+                    break;
+                case 2:
+                    backgroundColour[channel] = magickBackgroundColour.blueQuantum();
+                    break;
+                case 3:
+                    backgroundColour[channel] = magickBackgroundColour.alphaQuantum();
+                    break;
+            }
+        }
     }
-    for (auto channel=0; channel<nChannels; channel++) {
-        Magick::Image image = *originalImage;
-        image.modifyImage();
-        double backgroundColor = 0.0;
-        switch (nChannels) {
-            case 1:
-                image.channel(Magick::GrayChannel);
-                if (matte) {
-                    backgroundColor = backgroundColorGray.shade();
-                }
-                break;
-            case 3:
+    
+    const Magick::IndexPacket* imageIndexes = (matte && nChannels == 4) ? image.getConstIndexes() : nullptr;
+    for (auto row=0; row<nRows; row++) {
+        const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, nCols, 1);
+        for (auto column=0; column<nCols; column++) {
+            Magick::Color pixelColour(*(rowPixels + column));
+            bool opaque = false;
+            for (auto channel=0; channel<nChannels; channel++) {
+                Magick::Quantum colour;
                 switch (channel) {
                     case 0:
-                        image.channel(Magick::RedChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.red();
-                        }
+                        colour = pixelColour.redQuantum();
                         break;
                     case 1:
-                        image.channel(Magick::GreenChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.green();
-                        }
+                        colour = pixelColour.greenQuantum();
                         break;
                     case 2:
-                        image.channel(Magick::BlueChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.blue();
-                        }
-                        break;
-                }
-                break;
-            case 4:
-                switch (channel) {
-                    case 0:
-                        image.channel(Magick::CyanChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.red();
-                        }
-                        break;
-                    case 1:
-                        image.channel(Magick::MagentaChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.green();
-                        }
-                        break;
-                    case 2:
-                        image.channel(Magick::YellowChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.blue();
-                        }
+                        colour = pixelColour.blueQuantum();
                         break;
                     case 3:
-                        image.channel(Magick::BlackChannel);
-                        if (matte) {
-                            backgroundColor = backgroundColorRGB.alpha();
-                        }
+                        colour = pixelColour.alphaQuantum();
                         break;
                 }
-                break;
-            default:
-                return;
-                break;
-        }
-        for (auto row=0; row<nRows; row++) {
-            const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, nCols, 1);
-            const Magick::PixelPacket* rowOpacityPixels = (matte) ? opacityChannel.getConstPixels(0, row, nCols, 1) : nullptr;
-            for (auto column=0; column<nCols; column++) {
-                const Magick::PixelPacket* pixel = rowPixels + column;
-                const Magick::ColorGray pixelColour(*pixel);
-                double colour = pixelColour.shade();
-                bool opaque = false;
                 if (matte) {
                     // Perform alpha blending: newColor = opacity * backgroundColor + (1 - opacity) * originalColor
-                    const Magick::PixelPacket* pixelOpacity = rowOpacityPixels + column;
-                    const Magick::ColorGray pixelOpacityColour(*pixelOpacity);
-                    if (pixelOpacityColour.shade() == 1.0) {
+                    const Magick::Quantum opacityInt = (nChannels == 4) ? *(imageIndexes + row * nCols + column) : pixelColour.alphaQuantum();
+                    if (opacityInt == TransparentOpacity) {
                         opaque = true;
                     } else {
-                        double opacity = pixelOpacityColour.shade();
-                        colour = opacity * backgroundColor + (1.0 - opacity) * colour;
+                        const double opacity = double(opacityInt) / MaxRGBDouble;
+                        colour = opacity * backgroundColour[channel] + (1.0 - opacity) * colour;
                     }
                 }
                 if (!opaque) {
