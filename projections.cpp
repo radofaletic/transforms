@@ -13,6 +13,7 @@
 
 #include <future>
 #include <limits>
+#include <mutex>
 #include <string>
 #include <valarray>
 #include <vector>
@@ -58,37 +59,69 @@ public:
  add up all of the scalar colour values (for each channel) along each row of an image
  */
 const double rayTraceNumericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
-void rayTrace(const Magick::Image& image, const Magick::IndexPacket* indexes, const std::size_t& resolution, const std::size_t& row, const unsigned short int& nChannels, colourValarray* outputData, const bool& normalise = true)
+void rayTrace(Magick::Image image, Magick::Geometry square, const std::size_t resolution, const unsigned short int nChannels, const std::size_t angle, colourValarray* outputData, std::mutex* m, std::size_t* counter, unsigned short int* percentage, const bool normalise = true)
 {
-    std::valarray<double> projectedColours(0.0, nChannels);
-    const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, resolution, 1);
-    double nonZero = 0.0;
-    for (auto column=0; column<resolution; column++) {
-        const Magick::Color pixelColour = Magick::Color(*(rowPixels + column));
-        const Magick::Quantum alphaInt = MaxRGB - ((nChannels == 4) ? *(indexes + row * resolution + column) : pixelColour.alphaQuantum());
-        if (alphaInt > 0) {
-            const double alpha = alphaInt / MaxRGBDouble;
-            for (auto channel=0; channel<nChannels; channel++) {
-                switch (channel) {
-                    case 0:
-                        projectedColours[channel] += alpha * pixelColour.redQuantum();
-                        break;
-                    case 1:
-                        projectedColours[channel] += alpha * pixelColour.greenQuantum();
-                        break;
-                    case 2:
-                        projectedColours[channel] += alpha * pixelColour.blueQuantum();
-                        break;
-                    case 3:
-                        projectedColours[channel] += alpha * pixelColour.alphaQuantum();
-                        break;
+    image.modifyImage();
+    if (angle) {
+        image.rotate(-double(angle * 180) / double(resolution));
+        std::size_t aCols = image.columns();
+        std::size_t aRows = image.rows();
+        square.xOff((aCols > resolution) ? double(aCols - resolution) / 2.0 : 0);
+        square.yOff((aRows > resolution) ? double(aRows - resolution) / 2.0 : 0);
+        image.crop(square);
+    }
+    
+    const Magick::IndexPacket* indexes = (nChannels == 4) ? image.getConstIndexes() : nullptr;
+    
+    for (auto row=0; row<resolution; row++) {
+        std::valarray<double> projectedColours(0.0, nChannels);
+        const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, resolution, 1);
+        double nonZero = 0.0;
+        for (auto column=0; column<resolution; column++) {
+            const Magick::Color pixelColour = Magick::Color(*(rowPixels + column));
+            const Magick::Quantum alphaInt = MaxRGB - ((nChannels == 4) ? *(indexes + row * resolution + column) : pixelColour.alphaQuantum());
+            if (alphaInt > 0) {
+                const double alpha = alphaInt / MaxRGBDouble;
+                for (auto channel=0; channel<nChannels; channel++) {
+                    switch (channel) {
+                        case 0:
+                            projectedColours[channel] += alpha * pixelColour.redQuantum();
+                            break;
+                        case 1:
+                            projectedColours[channel] += alpha * pixelColour.greenQuantum();
+                            break;
+                        case 2:
+                            projectedColours[channel] += alpha * pixelColour.blueQuantum();
+                            break;
+                        case 3:
+                            projectedColours[channel] += alpha * pixelColour.alphaQuantum();
+                            break;
+                    }
+                }
+                nonZero += alpha;
+            }
+        }
+        for (auto channel=0; channel<nChannels; channel++) {
+            (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / nonZero) : 0.0;
+        }
+#ifdef DEBUG
+        std::lock_guard<std::mutex> lck{*m};
+        //m->lock();
+        const unsigned short newPercentage = 100 * (double((*counter)++) / double(resolution * resolution));
+        if (newPercentage > *percentage) {
+            *percentage = newPercentage;
+            std::cout << "\b\b\b\b";
+            if (newPercentage < 100) {
+                std::cout << " ";
+                if (newPercentage < 10) {
+                    std::cout << " ";
                 }
             }
-            nonZero += alpha;
+            std::cout << newPercentage << "%";
+            std::cout.flush();
         }
-    }
-    for (auto channel=0; channel<nChannels; channel++) {
-        (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / nonZero) : 0.0;
+        //m->unlock();
+#endif
     }
 }
 
@@ -280,7 +313,7 @@ void projections(const std::string& inputFilename,
     } else if (oCols != oRows || highQuality) {
         squareImage->resize(square, Magick::MitchellFilter);
     }
-    std::vector< colourValarray > outputData(resolution);
+    std::vector<colourValarray> outputData(resolution);
     for (auto angle=0; angle<resolution; angle++) {
         outputData[angle].resize(resolution, nChannels);
     }
@@ -293,8 +326,9 @@ void projections(const std::string& inputFilename,
      generate the sinogram values, angle-by-angle and row-by-row
      */
     
+    const auto nCores = std::thread::hardware_concurrency();
 #ifdef DEBUG
-    std::cout << std::endl << "performing ray tracing";
+    std::cout << std::endl << "performing ray tracing with " << nCores << " threads";
     if (thumbnail) {
         std::cout << " (creating thumbnail)";
     } else if (fullWidth && !normalise) {
@@ -304,53 +338,26 @@ void projections(const std::string& inputFilename,
     } else if (fullWidth) {
         std::cout << " (full projection width)";
     }
-    std::cout << "… ";
-    unsigned short int percentage = 0;
-    std::string percentageString = "0%";
-    std::cout << percentageString;
+    std::cout << "…   0%";
     std::cout.flush();
 #endif
+    std::vector< std::future<void> > rayTracers(nCores);
+    std::mutex m;
+    std::size_t counter = 0;
+    unsigned short int percentage = 0;
     for (auto angle=0; angle<resolution; angle++) {
-        Magick::Image aImage(*squareImage);
-        aImage.modifyImage();
-        if (angle) {
-            aImage.rotate(-double(angle * 180) / double(resolution));
-            std::size_t aCols = aImage.columns();
-            std::size_t aRows = aImage.rows();
-            square.xOff((aCols > resolution) ? double(aCols - resolution) / 2.0 : 0);
-            square.yOff((aRows > resolution) ? double(aRows - resolution) / 2.0 : 0);
-            aImage.crop(square);
+        auto threadKey = angle % nCores;
+        if (angle >= nCores) {
+            rayTracers[threadKey].get();
         }
-        const Magick::IndexPacket* imageIndexes = (nChannels == 4) ? aImage.getConstIndexes() : nullptr;
-        
-        std::vector< std::future<void> > rayTracers;
-        for (auto row=0; row<resolution; row++) {
-            rayTracers.push_back(std::async(std::launch::async, rayTrace, aImage, imageIndexes, resolution, row, nChannels, &(outputData[angle]), normalise));
-        }
-        for (auto&& rayTracer : rayTracers) {
-            rayTracer.get();
-        }
-#ifdef DEBUG
-        unsigned short int newPercentage = double(100 * angle) / double(resolution);
-        if (newPercentage != percentage) {
-            percentage = newPercentage;
-            for (const auto& ss : percentageString) {
-                std::cout << "\b";
-            }
-            std::ostringstream percentageStream;
-            percentageStream << percentage << "%";
-            percentageString = percentageStream.str();
-            std::cout << percentageString;
-            std::cout.flush();
-        }
-#endif
+        rayTracers[threadKey] = std::async(std::launch::async, rayTrace, *squareImage, square, resolution, nChannels, angle, &(outputData[angle]), &m, &counter, &percentage, normalise);
+    }
+    for (auto&& rayTracer : rayTracers) {
+        rayTracer.get();
     }
     delete squareImage;
 #ifdef DEBUG
-    for (const auto& i : percentageString) {
-        std::cout << "\b";
-    }
-    std::cout << "100%… done" << std::endl;
+    std::cout << "\b\b\b\b100%… done" << std::endl;
 #endif
     
     
