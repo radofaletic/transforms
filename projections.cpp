@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 11th June 2017
+ Rado Faletič (rado.faletic@me.com), 12th June 2017
  */
 
 #ifdef DEBUG
@@ -326,7 +326,11 @@ void projections(const std::string& inputFilename,
      generate the sinogram values, angle-by-angle and row-by-row
      */
     
+#if defined _WIN32 || defined __MACH__
+    const auto nCores = std::thread::hardware_concurrency() - 1;
+#else
     const auto nCores = std::thread::hardware_concurrency();
+#endif
 #ifdef DEBUG
     std::cout << std::endl << "performing ray tracing with " << nCores << " threads";
     if (thumbnail) {
@@ -371,7 +375,7 @@ void projections(const std::string& inputFilename,
         if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
             outputFilename = inputFilename.substr(0, periodPosition);
         }
-        outputFilename += ".sinogram";
+        outputFilename += (thumbnail) ? ".thumbnail" : ".sinogram";
         if (originalImageFiletype == "JPEG" || originalImageFiletype == "JPG" || originalImageFiletype == "JBIG" || originalImageFiletype == "JP2" || originalImageFiletype == "JPC" || originalImageFiletype == "JNG" || originalImageFiletype == "MPEG" || originalImageFiletype == "MPG" || originalImageFiletype == "M2V") {
             outputFilename += ".jpg";
         } else {
