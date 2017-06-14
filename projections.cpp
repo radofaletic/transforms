@@ -3,7 +3,7 @@
  
  A programme to create a sinogram from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 12th June 2017
+ Rado Faletič (rado.faletic@me.com), 14th June 2017
  */
 
 #ifdef DEBUG
@@ -104,25 +104,25 @@ void rayTrace(Magick::Image image, Magick::Geometry square, const std::size_t re
         for (auto channel=0; channel<nChannels; channel++) {
             (*outputData)(row, channel) = (nonZero >= rayTraceNumericFloor) ? ((!normalise) ? projectedColours[channel] : projectedColours[channel] / nonZero) : 0.0;
         }
-#ifdef DEBUG
-        std::lock_guard<std::mutex> lck{*m};
-        //m->lock();
-        const unsigned short newPercentage = 100 * (double((*counter)++) / double(resolution * resolution));
-        if (newPercentage > *percentage) {
-            *percentage = newPercentage;
-            std::cout << "\b\b\b\b";
-            if (newPercentage < 100) {
-                std::cout << " ";
-                if (newPercentage < 10) {
-                    std::cout << " ";
-                }
-            }
-            std::cout << newPercentage << "%";
-            std::cout.flush();
-        }
-        //m->unlock();
-#endif
     }
+#ifdef DEBUG
+    std::lock_guard<std::mutex> lck{*m};
+    //m->lock();
+    const unsigned short newPercentage = 100 * (double((*counter)++) / double(resolution));
+    if (newPercentage > *percentage) {
+        *percentage = newPercentage;
+        std::cout << "\b\b\b\b";
+        if (newPercentage < 100) {
+            std::cout << " ";
+            if (newPercentage < 10) {
+                std::cout << " ";
+            }
+        }
+        std::cout << newPercentage << "%";
+        std::cout.flush();
+    }
+    //m->unlock();
+#endif
 }
 
 
