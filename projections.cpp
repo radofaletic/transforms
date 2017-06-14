@@ -59,7 +59,18 @@ public:
  add up all of the scalar colour values (for each channel) along each row of an image
  */
 const double rayTraceNumericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
-void rayTrace(Magick::Image image, Magick::Geometry square, const std::size_t resolution, const unsigned short int nChannels, const std::size_t angle, colourValarray* outputData, std::mutex* m, std::size_t* counter, unsigned short int* percentage, const bool normalise = true)
+void rayTrace(Magick::Image image,
+              Magick::Geometry square,
+              const std::size_t resolution,
+              const unsigned short int nChannels,
+              const std::size_t angle,
+              colourValarray* outputData,
+#ifdef DEBUG
+              std::mutex* m,
+              std::size_t* counter,
+              unsigned short int* percentage,
+#endif
+              const bool normalise = true)
 {
     image.modifyImage();
     if (angle) {
@@ -344,17 +355,29 @@ void projections(const std::string& inputFilename,
     }
     std::cout << "…   0%";
     std::cout.flush();
-#endif
-    std::vector< std::future<void> > rayTracers(nCores);
     std::mutex m;
     std::size_t counter = 0;
     unsigned short int percentage = 0;
+#endif
+    std::vector< std::future<void> > rayTracers(nCores);
     for (auto angle=0; angle<resolution; angle++) {
         auto threadKey = angle % nCores;
         if (angle >= nCores) {
             rayTracers[threadKey].get();
         }
-        rayTracers[threadKey] = std::async(std::launch::async, rayTrace, *squareImage, square, resolution, nChannels, angle, &(outputData[angle]), &m, &counter, &percentage, normalise);
+        rayTracers[threadKey] = std::async(std::launch::async, rayTrace,
+                                           *squareImage,
+                                           square,
+                                           resolution,
+                                           nChannels,
+                                           angle,
+                                           &(outputData[angle]),
+#ifdef DEBUG
+                                           &m,
+                                           &counter,
+                                           &percentage,
+#endif
+                                           normalise);
     }
     for (auto&& rayTracer : rayTracers) {
         rayTracer.get();
