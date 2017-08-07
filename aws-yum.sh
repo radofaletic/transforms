@@ -6,11 +6,7 @@ yum update;
 
 reboot;
 
-sudo bash;
-
-yum install ftp git gcc-c++ libtool cmake libstdc++-static glibc-static emacs zlib-devel zlib-static libpng-devel libpng-static libjpeg-turbo-devel libjpeg-turbo-static libtiff-devel libtiff-static giflib-devel cairo-devel GraphicsMagick;
-
-exit;
+sudo yum install ftp git gcc-c++ libtool cmake libstdc++-static glibc-static emacs libpng-devel libpng-static libjpeg-turbo-devel libjpeg-turbo-static libtiff-devel libtiff-static zlib-devel zlib-static giflib-devel cairo-devel GraphicsMagick;
 
 mkdir libraries;
 cd libraries;
@@ -57,5 +53,13 @@ wget https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagic
 tar zxf GraphicsMagick-1.3.25.tar.gz; cd GraphicsMagick-1.3.25;
 CPPFLAGS=-I/home/ec2-user/libraries/include LDFLAGS=-L/home/ec2-user/libraries/lib ./configure --prefix=/home/ec2-user/libraries --with-quantum-depth=16 --with-x=no;
 make; make install; cd ..;
+
+#wget http://developer.download.nvidia.com/compute/cuda/repos/rhel7/x86_64/cuda-repo-rhel7-8.0.61-1.x86_64.rpm;
+#sudo rpm -i cuda-repo-rhel7-8.0.61-1.x86_64.rpm; yum clean all; sudo yum install cuda;
+
+#wget https://github.com/opencv/opencv/archive/3.2.0.tar.gz;
+#mv 3.2.0.tar.gz opencv-3.2.0.tar.gz; tar zxf opencv-3.2.0.tar.gz; cd opencv-3.2.0; mkdir release; cd release;
+#cmake -D CMAKE_BUILD_TYPE=RELEASE -D CMAKE_INSTALL_PREFIX=/home/ec2-user/libraries -D BUILD_SHARED_LIBS=OFF -D BUILD_opencv_highgui=OFF -D BUILD_opencv_video=OFF -D BUILD_opencv_videoio=OFF -D BUILD_opencv_videostab=OFF -D BUILD_opencv_python2=OFF ..;
+#make; make install; cd ..;
 
 cd ..;

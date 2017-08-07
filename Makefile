@@ -2,31 +2,35 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 14th June 2017
+# Rado Faletič (rado.faletic@me.com), 7th August 2017
 #
 
-.SUFFIXES: .cpp .o .h
+.SUFFIXES: .cpp .o .hpp
+
+# additional available CXXFLAGS include
+#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is slowed on a desktop Mac
 
 #CXXFLAGS = -std=c++11 -g -O0 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # debugging
 CXXFLAGS = -std=c++14 -O3 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # macOS
 #CXXFLAGS = -std=c++11 -O3 -DDEBUG -static `./libraries/bin/GraphicsMagick++-config --cxxflags` # Linux
 
-CPPFLAGS = -I. `./libraries/bin/GraphicsMagick++-config --cppflags`
+CPPFLAGS = -I. -F ./libraries/opencv-3.2.0/macos `./libraries/bin/GraphicsMagick++-config --cppflags` # macOS
+#CPPFLAGS = -I. `./libraries/bin/GraphicsMagick++-config --cppflags` # Linux
 
 LDFLAGS = -L. `./libraries/bin/GraphicsMagick++-config --ldflags`
 
-LDLIBS = `./libraries/bin/GraphicsMagick++-config --libs` # macOS
+LDLIBS = -framework opencv2 -framework OpenCL -framework Accelerate `./libraries/bin/GraphicsMagick++-config --libs` # macOS
 #LDLIBS = `./libraries/bin/GraphicsMagick++-config --libs` `./libraries/bin/xml2-config --libs` -lpthread # Linux
 
-OBJS = magickhelpers.o projections.o
+OBJS = imageHelpers.o radonTransform.o
 
-default: sinogram
+default: radon
 
-sinogram: $(OBJS)
+radon: $(OBJS)
 
-magickhelpers.o: magickhelpers.cpp magickhelpers.hpp
+imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
 
-projections.o: magickhelpers.hpp projections.cpp projections.hpp
+radonTransform.o: imageHelpers.hpp radonTransform.hpp radonTransform.cpp
 
 clean:
-	/bin/rm -f *.o sinogram aws-lambda/sinogram
+	/bin/rm -f *.o radon aws-lambda/radon

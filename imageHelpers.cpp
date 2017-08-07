@@ -1,0 +1,360 @@
+/*
+ imageHelpers.cpp
+ 
+ Functions to assist with pre-processing image data.
+ 
+ Rado Faletič (rado.faletic@me.com), 6th August 2017
+ */
+
+
+#include <string>
+#include <valarray>
+
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <Magick++.h>
+
+#include "imageHelpers.hpp"
+
+
+/*
+ using GraphicsMagick (Magick++):
+ - read the image file
+ - get the image type
+ - find the maximum and minimum values in each colour channel
+ - use alpha blending to flatten pixels with alpha transparency
+ */
+void readImage(Matrix* workingImage,
+               const std::string& inputFilename,
+               std::string& imageType,
+               std::valarray<unsigned short int>& min,
+               std::valarray<unsigned short int>& max)
+{
+    Magick::InitializeMagick(nullptr);
+    Magick::Image* image = new Magick::Image;
+    image->quiet(false);
+    image->read(inputFilename);
+    imageType = image->magick();
+    
+    // convert to a useable linear colorspace
+    switch (image->colorSpace()) {
+            // convert these to straight RGB
+        case Magick::UndefinedColorspace:
+        case Magick::OHTAColorspace:
+        case Magick::XYZColorspace:
+        case Magick::YCCColorspace:
+        case Magick::YIQColorspace:
+        case Magick::YPbPrColorspace:
+        case Magick::YUVColorspace:
+        case Magick::sRGBColorspace:
+        case Magick::HSLColorspace:
+        case Magick::HWBColorspace:
+        case Magick::LABColorspace:
+        case Magick::CineonLogRGBColorspace:
+        case Magick::Rec601YCbCrColorspace:
+        case Magick::Rec709YCbCrColorspace:
+            image->colorSpace(Magick::RGBColorspace);
+            break;
+            // convert these to grayscale
+        case Magick::Rec601LumaColorspace:
+        case Magick::Rec709LumaColorspace:
+            image->colorSpace(Magick::GRAYColorspace);
+            break;
+            // leave these alone
+        case Magick::RGBColorspace:
+        case Magick::TransparentColorspace:
+        case Magick::GRAYColorspace:
+        case Magick::CMYKColorspace:
+        default:
+            break;
+    }
+    
+    // get the number of colour channels and the matte/opacity
+    unsigned short int nChannels = 1;
+    bool matte = false;
+    switch (image->type()) {
+        case Magick::PaletteType:
+        case Magick::TrueColorType:
+            nChannels = 3;
+            break;
+        case Magick::PaletteMatteType:
+        case Magick::TrueColorMatteType:
+            nChannels = 3;
+            matte = true;
+            break;
+        case Magick::BilevelType:
+        case Magick::GrayscaleType:
+            nChannels = 1;
+            break;
+        case Magick::GrayscaleMatteType:
+            nChannels = 1;
+            matte = true;
+            break;
+        case Magick::ColorSeparationType:
+            nChannels = 4;
+            break;
+        case Magick::ColorSeparationMatteType:
+            nChannels = 4;
+            matte = true;
+            break;
+        default:
+            break;
+    }
+    
+    // find the minimums and maximums in each colour channel, then flatten via alpha blending
+    if (min.size() != nChannels) {
+        min.resize(nChannels, MaxRGB);
+    }
+    if (max.size() != nChannels) {
+        max.resize(nChannels, Magick::Quantum(0));
+    }
+    std::valarray<Magick::Quantum> backgroundColour(Magick::Quantum(0), nChannels);
+    if (matte) {
+        Magick::Color magickBackgroundColour = image->backgroundColor();
+        for (auto channel=0; channel<nChannels; channel++) {
+            switch (channel) {
+                case 0:
+                    backgroundColour[channel] = magickBackgroundColour.redQuantum();
+                    break;
+                case 1:
+                    backgroundColour[channel] = magickBackgroundColour.greenQuantum();
+                    break;
+                case 2:
+                    backgroundColour[channel] = magickBackgroundColour.blueQuantum();
+                    break;
+                case 3:
+                    backgroundColour[channel] = magickBackgroundColour.alphaQuantum();
+                    break;
+            }
+        }
+    }
+    image->modifyImage();
+    const Magick::IndexPacket* imageIndexes = (matte && nChannels == 4) ? image->getConstIndexes() : nullptr;
+    for (auto row=0; row<image->rows(); row++) {
+        Magick::PixelPacket* rowPixels = image->getPixels(0, row, image->columns(), 1);
+        for (auto column=0; column<image->columns(); column++) {
+            Magick::Color pixelColour(*(rowPixels + column));
+            bool transparent = false;
+            for (auto channel=0; channel<nChannels; channel++) {
+                Magick::Quantum colour;
+                switch (channel) {
+                    case 0:
+                        colour = pixelColour.redQuantum();
+                        break;
+                    case 1:
+                        colour = pixelColour.greenQuantum();
+                        break;
+                    case 2:
+                        colour = pixelColour.blueQuantum();
+                        break;
+                    case 3:
+                        colour = pixelColour.alphaQuantum();
+                        break;
+                }
+                if (matte) {
+                    // Perform alpha blending: newColor = opacity * backgroundColor + (1 - opacity) * originalColor
+                    const Magick::Quantum opacityInt = (nChannels == 4) ? *(imageIndexes + row * image->columns() + column) : pixelColour.alphaQuantum();
+                    if (opacityInt == TransparentOpacity) {
+                        transparent = true;
+                    } else {
+                        const double opacity = double(opacityInt) / MaxRGBDouble;
+                        colour = opacity * backgroundColour[channel] + (1.0 - opacity) * colour;
+                    }
+                }
+                if (transparent) {
+                    switch (channel) {
+                        case 0:
+                            pixelColour.redQuantum(backgroundColour[channel]);
+                            break;
+                        case 1:
+                            pixelColour.greenQuantum(backgroundColour[channel]);
+                            break;
+                        case 2:
+                            pixelColour.blueQuantum(backgroundColour[channel]);
+                            break;
+                        case 3:
+                            pixelColour.alphaQuantum(backgroundColour[channel]);
+                            break;
+                    }
+                } else {
+                    min[channel] = std::min(min[channel], colour);
+                    max[channel] = std::max(max[channel], colour);
+                    switch (channel) {
+                        case 0:
+                            pixelColour.redQuantum(colour);
+                            break;
+                        case 1:
+                            pixelColour.greenQuantum(colour);
+                            break;
+                        case 2:
+                            pixelColour.blueQuantum(colour);
+                            break;
+                        case 3:
+                            pixelColour.alphaQuantum(colour);
+                            break;
+                    }
+                }
+            }
+            *(rowPixels + column) = pixelColour;
+        }
+    }
+    image->syncPixels();
+    
+    cv::Mat* tmpImage = new cv::Mat;
+    if (nChannels == 4) {
+        tmpImage->create(image->rows(), image->columns(), CV_16UC4);
+    } else if (nChannels == 3) {
+        tmpImage->create(image->rows(), image->columns(), CV_16UC3);
+    } else {
+        tmpImage->create(image->rows(), image->columns(), CV_16UC1);
+    }
+    
+    for (auto row=0; row<image->rows(); row++) {
+        const Magick::PixelPacket* rowPixels = image->getConstPixels(0, row, image->columns(), 1);
+        for (auto column=0; column<image->columns(); column++) {
+            const Magick::Color pixelColour(*(rowPixels + column));
+            if (nChannels == 4) {
+                tmpImage->at<cv::Vec4w>(row, column) = { pixelColour.blueQuantum(), pixelColour.greenQuantum(), pixelColour.redQuantum(), pixelColour.alphaQuantum() };
+            } else if (nChannels == 3) {
+                tmpImage->at<cv::Vec3w>(row, column) = { pixelColour.blueQuantum(), pixelColour.greenQuantum(), pixelColour.redQuantum() };
+            } else if (nChannels == 1) {
+                tmpImage->at<unsigned short int>(row, column) = pixelColour.redQuantum();
+            }
+        }
+    }
+    delete image;
+    
+    workingImage->create(tmpImage->rows, tmpImage->cols, tmpImage->type());
+    tmpImage->copyTo(*workingImage);
+    delete tmpImage;
+}
+
+/*
+ write the image to file using GraphicsMagick (Magick++)
+ */
+void writeImage(cv::Mat* image,
+                const std::string& outputFilename,
+                const unsigned int& nCols,
+                const unsigned int& nRows,
+                const std::valarray<unsigned short int>& minOriginalPixelValue,
+                const std::valarray<unsigned short int>& maxOriginalPixelValue,
+                const bool& harmonisedScaling)
+{
+    unsigned short int nChannels = image->channels();
+    
+    // find the min/max values for each channel in the output image
+    std::valarray<double> minPixelValue(1.0, nChannels);
+    std::valarray<double> maxPixelValue(0.0, nChannels);
+    std::vector<cv::Mat>* imageChannel = new std::vector<cv::Mat>(nChannels);
+    for (auto channel=0; channel<imageChannel->size(); channel++) {
+        ((*imageChannel)[channel]).create(image->rows, image->cols, image->type());
+    }
+    cv::split(*image, *imageChannel);
+    for (auto channel=0; channel<nChannels; channel++) {
+        cv::minMaxLoc((*imageChannel)[channel], &(minPixelValue[channel]), &(maxPixelValue[channel]));
+        if (minOriginalPixelValue[channel] > 0 && minPixelValue[channel] == 0.0) {
+            minPixelValue[channel] = maxPixelValue[channel];
+            for (auto row=0; row<((*imageChannel)[channel]).rows; row++) {
+                for (auto column=0; column<((*imageChannel)[channel]).cols; column++) {
+                    double value = ((*imageChannel)[channel]).at<double>(row, column);
+                    if (value > 0.0) {
+                        minPixelValue[channel] = std::min(minPixelValue[channel], value);
+                    }
+                }
+            }
+        }
+    }
+    delete imageChannel;
+    if (harmonisedScaling) {
+        minPixelValue.resize(nChannels, minPixelValue.min());
+        maxPixelValue.resize(nChannels, maxPixelValue.max());
+    }
+    
+    // determine the linear algebra contants for each channel (i.e. outputImage = scale * image + shift)
+    std::valarray<double> scale(1.0, nChannels);
+    std::valarray<double> shift(0.0, nChannels);
+    for (auto channel=0; channel<nChannels; channel++) {
+        scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((double(maxOriginalPixelValue[channel]) - double(minOriginalPixelValue[channel])) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
+        shift[channel] = double(minOriginalPixelValue[channel]) - scale[channel] * minPixelValue[channel];
+    }
+    
+    // set up the GraphicsMagick output image, for writing to file
+    Magick::InitializeMagick(nullptr);
+    Magick::Image* outputImage = new Magick::Image(Magick::Geometry(nCols, nRows), "black");
+    switch (nChannels) {
+        case 4:
+            outputImage->colorSpace(Magick::CMYKColorspace);
+            outputImage->type(Magick::ColorSeparationType);
+            break;
+        case 3:
+            outputImage->colorSpace(Magick::RGBColorspace);
+            outputImage->type(Magick::TrueColorType);
+            break;
+        case 1: default:
+            outputImage->colorSpace(Magick::GRAYColorspace);
+            outputImage->type(Magick::GrayscaleMatteType);
+            break;
+    }
+    outputImage->quality(100);
+    outputImage->modifyImage();
+    
+    // put the output data into the output image
+    for (auto y=0; y<image->rows; y++) {
+        Magick::PixelPacket* outputRowPixelCache = outputImage->getPixels(0, y, outputImage->columns(), 1);
+        for (auto x=0; x<image->cols; x++) {
+            Magick::Color pixelColour("black");
+            if (nChannels == 4) {
+                cv::Vec4d& colours = image->at<cv::Vec4d>(y, x);
+                for (auto channel=0; channel<nChannels; channel++) {
+                    double colour = scale[channel] * colours[channel] + shift[channel];
+                    switch (channel) {
+                        case 0:
+                            pixelColour.blueQuantum(colour);
+                            break;
+                        case 1:
+                            pixelColour.greenQuantum(colour);
+                            break;
+                        case 2:
+                            pixelColour.redQuantum(colour);
+                            break;
+                        case 3:
+                            pixelColour.alphaQuantum(colour);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            } else if (nChannels == 3) {
+                cv::Vec3d& colours = image->at<cv::Vec3d>(y, x);
+                for (auto channel=0; channel<nChannels; channel++) {
+                    double colour = scale[channel] * colours[channel] + shift[channel];
+                    switch (channel) {
+                        case 0:
+                            pixelColour.blueQuantum(colour);
+                            break;
+                        case 1:
+                            pixelColour.greenQuantum(colour);
+                            break;
+                        case 2:
+                            pixelColour.redQuantum(colour);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            } else {
+                double colour = scale[0] * image->at<double>(y, x) + shift[0];
+                pixelColour.redQuantum(colour);
+                pixelColour.greenQuantum(colour);
+                pixelColour.blueQuantum(colour);
+            }
+            *(outputRowPixelCache + x) = pixelColour;
+        }
+     }
+    outputImage->syncPixels();
+    
+    // write the image to file
+    outputImage->write(outputFilename);
+    
+    delete outputImage;
+}

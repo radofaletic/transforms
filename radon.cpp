@@ -1,17 +1,20 @@
 /*
- main.cpp
+ radon.cpp
  
- A simple front-end for the projection.cpp and fourierslice.cpp programs.
+ A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 9th June 2017
+ Rado Faletič (rado.faletic@me.com), 7th August 2017
  */
 
+#include <algorithm>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <valarray>
 #include <vector>
 
-#include "projections.hpp"
+#include "radonTransform.hpp"
 
 class args {
 private:
@@ -27,7 +30,8 @@ public:
     bool val(const std::string& cmp) const { return (this->val_ == cmp); };
 };
 
-std::vector<args> get_args(const int& argc, char* argv[]) {
+std::vector<args> get_args(const int& argc, char* argv[])
+{
     std::vector<args> output;
     
     for (auto i=0; i<argc - 1; i++) {
@@ -56,6 +60,15 @@ std::vector<args> get_args(const int& argc, char* argv[]) {
     return output;
 }
 
+unsigned short int hex2dec(std::string hex)
+{
+    unsigned short int dec;
+    std::stringstream ss;
+    ss << std::hex << hex;
+    ss >> dec;
+    return dec;
+}
+
 int main(int argc, char* argv[])
 {
     std::vector<std::string> inputFilenames = { "" };
@@ -78,13 +91,13 @@ int main(int argc, char* argv[])
             std::cout << "\nby Rado Faletič 2017" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
-            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file (" << inputFilenames[0] << ")" << std::endl;
-            std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file (" << outputFilename << ")" << std::endl;
-            std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (" << (!normalise ? "off" : "on") << ")" << std::endl;
-            std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (" << (!harmonisedScaling ? "off" : "on") << ")" << std::endl;
-            std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (" << (fullWidth ? "on" : "off") << ")" << std::endl;
-            std::cout << "--highquality" << std::endl << "\tuse the high-quality option (" << (highQuality ? "on" : "off") << ")" << std::endl;
-            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (" << (thumbnail ? "on" : "off") << ")" << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames[0].length()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
+            std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
+            std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (“" << (!normalise ? "off" : "on") << "”)" << std::endl;
+            std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
+            std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (“" << (fullWidth ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
         } else if (fswitch.var("input") || fswitch.var("i")) {
@@ -115,9 +128,13 @@ int main(int argc, char* argv[])
     if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
+    
+    if (thumbnail) {
+        highQuality = false;
+    }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            projections(inputFilename, outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
+            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
         }
     }
     
