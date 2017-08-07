@@ -7,8 +7,8 @@
 *.o
 *.so
 main
-sinogram
-aws-lambda/sinogram
+radon
+aws-lambda/radon
 
 # OS generated files #
 ######################
