@@ -275,11 +275,11 @@ void radonTransform(const std::string& inputFilename,
     Matrix* image = new Matrix;
     image->create(resolution, resolution, originalLoadedImage->type());
     if (fullWidth) {
-        const unsigned int fittedResolution = std::ceil(std::sqrt(double(resolution * resolution) / 2.0));
+        const unsigned int fittedResolution = std::floor(std::sqrt(double(resolution * resolution) / 2.0));
 #ifdef DEBUG
         std::cout << " · fitted resolution: " << fittedResolution;
 #endif
-        if (oCols != oRows || thumbnail) {
+        if (oCols != oRows || thumbnail || fittedResolution != resolution) {
             Matrix* tmpImage = new Matrix(originalLoadedImage->clone());
             originalLoadedImage->create(fittedResolution, fittedResolution, tmpImage->type());
             if (thumbnailShrink || (fittedResolution < oCols && fittedResolution < oRows)) {
@@ -289,8 +289,8 @@ void radonTransform(const std::string& inputFilename,
             }
             delete tmpImage;
         }
-        const unsigned int padding = double(resolution - fittedResolution) / 2.0;
-        image->setTo(cv::Scalar::all(0));
+        const unsigned int padding = std::floor(double(resolution - fittedResolution) / 2.0);
+        *image = 0;
         originalLoadedImage->copyTo((*image)(cv::Rect(padding, padding, originalLoadedImage->cols, originalLoadedImage->rows)));
 #ifdef DEBUG
         std::cout << std::endl;

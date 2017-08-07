@@ -8,7 +8,7 @@
 .SUFFIXES: .cpp .o .hpp
 
 # additional available CXXFLAGS include
-#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is slowed on a desktop Mac
+#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is slower on a desktop Mac plus it tends to crash
 
 #CXXFLAGS = -std=c++11 -g -O0 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # debugging
 CXXFLAGS = -std=c++14 -O3 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags` # macOS
