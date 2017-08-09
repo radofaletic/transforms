@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 7th August 2017
+ Rado Faletič (rado.faletic@me.com), 9th August 2017
  */
 
 #include <algorithm>
@@ -128,9 +128,11 @@ int main(int argc, char* argv[])
     if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
-    
     if (thumbnail) {
         highQuality = false;
+    }
+    if (fullWidth) {
+        normalise = false;
     }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {

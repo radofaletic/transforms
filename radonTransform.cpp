@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 8th August 2017
+ Rado Faletič (rado.faletic@me.com), 9th August 2017
  */
 
 #include <algorithm>
@@ -43,8 +43,7 @@ void rayTrace(const Matrix* originalImage,
               std::size_t* counter,
               unsigned short int* percentage,
 #endif
-              const bool& normalise = true,
-              const unsigned int& fullWidthFittedResolution = 0)
+              const bool& normalise = true)
 {
     const double rotationAngle = double(180 * angle) / double(originalImage->cols);
     Matrix* image = new Matrix;
@@ -62,165 +61,68 @@ void rayTrace(const Matrix* originalImage,
         const double cosAngle = std::cos(rotationAngleRadians);
         const double tanAngle = std::tan(rotationAngleRadians);
         
-        if (fullWidthFittedResolution) {
-            const double fittedResolution = fullWidthFittedResolution;
-            const double rotatedResolution = fittedResolution * (sinAngle + cosAngle);
-            const double top = std::floor(0.5 * (resolution - rotatedResolution));
-            const double bottom = std::ceil(resolution - 0.5 * (resolution - rotatedResolution));
-            const double left = 0.5 * (resolution - rotatedResolution) + (fittedResolution * cosAngle);
-            const double right = 0.5 * (resolution - rotatedResolution) + (fittedResolution * sinAngle);
-            switch (image->channels()) {
-                case 4:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = fittedResolution;
-                        if (top <= rowD && rowD <= bottom) {
-                            normalisationFactor = rotatedResolution;
-                            if (rowD < left) {
-                                normalisationFactor -= (left - rowD) * tanAngle;
-                            } else if (rowD > left) {
-                                normalisationFactor -= (rowD - left) / tanAngle;
-                            }
-                            if (rowD < right) {
-                                normalisationFactor -= (right - rowD) / tanAngle;
-                            } else if (rowD > right) {
-                                normalisationFactor -= (rowD - right) * tanAngle;
-                            }
-                        }
-                        if (normalisationFactor < 0.0) {
-                            normalisationFactor = 1.0;
-                        } else {
-                            normalisationFactor = fittedResolution / normalisationFactor;
-                            if (normalisationFactor > std::sqrt(fittedResolution)) {
-                                normalisationFactor = 1.0;
-                            }
-                        }
-                        outputData->at<cv::Vec4d>(row, angle) = normalisationFactor * cv::sum(image->row(row));
+        const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1);
+        const double right1 = overhang / cosAngle;
+        const double left2 = resolution - right1;
+        const double left1 = overhang / sinAngle;
+        const double right2 = resolution - left1;
+        switch (image->channels()) {
+            case 4:
+                for (auto row=0; row<image->rows; row++) {
+                    const double rowD = row;
+                    double normalisationFactor = resolution;
+                    if (rowD < left1) {
+                        normalisationFactor -= (left1 - rowD) * tanAngle;
+                    } else if (rowD > left2) {
+                        normalisationFactor -= (rowD - left2) / tanAngle;
                     }
-                    break;
-                case 3:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = fittedResolution;
-                        if (top <= rowD && rowD <= bottom) {
-                            normalisationFactor = rotatedResolution;
-                            if (rowD < left) {
-                                normalisationFactor -= (left - rowD) * tanAngle;
-                            } else if (rowD > left) {
-                                normalisationFactor -= (rowD - left) / tanAngle;
-                            }
-                            if (rowD < right) {
-                                normalisationFactor -= (right - rowD) / tanAngle;
-                            } else if (rowD > right) {
-                                normalisationFactor -= (rowD - right) * tanAngle;
-                            }
-                        }
-                        if (normalisationFactor < 0.0) {
-                            normalisationFactor = 1.0;
-                        } else {
-                            normalisationFactor = fittedResolution / normalisationFactor;
-                            if (normalisationFactor > std::sqrt(fittedResolution)) {
-                                normalisationFactor = 1.0;
-                            }
-                        }
-                        cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                        cv::Scalar sum = normalisationFactor * cv::sum(image->row(row));
-                        pixel = { sum[0], sum[1], sum[2] };
+                    if (rowD < right1) {
+                        normalisationFactor -= (right1 - rowD) / tanAngle;
+                    } else if (rowD > right2) {
+                        normalisationFactor -= (rowD - right2) * tanAngle;
                     }
-                    break;
-                case 1: default:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = fittedResolution;
-                        if (top <= rowD && rowD <= bottom) {
-                            normalisationFactor = rotatedResolution;
-                            if (rowD < left) {
-                                normalisationFactor -= (left - rowD) * tanAngle;
-                            } else if (rowD > left) {
-                                normalisationFactor -= (rowD - left) / tanAngle;
-                            }
-                            if (rowD < right) {
-                                normalisationFactor -= (right - rowD) / tanAngle;
-                            } else if (rowD > right) {
-                                normalisationFactor -= (rowD - right) * tanAngle;
-                            }
-                        }
-                        if (normalisationFactor < 0.0) {
-                            normalisationFactor = 1.0;
-                        } else {
-                            normalisationFactor = fittedResolution / normalisationFactor;
-                            if (normalisationFactor > std::sqrt(fittedResolution)) {
-                                normalisationFactor = 1.0;
-                            }
-                        }
-                        outputData->at<double>(row, angle) = normalisationFactor * cv::sum(image->row(row))[0];
+                    normalisationFactor = resolution / normalisationFactor;
+                    outputData->at<cv::Vec4d>(row, angle) = normalisationFactor * cv::sum(image->row(row));
+                }
+                break;
+            case 3:
+                for (auto row=0; row<image->rows; row++) {
+                    const double rowD = row;
+                    double normalisationFactor = resolution;
+                    if (rowD < left1) {
+                        normalisationFactor -= (left1 - rowD) * tanAngle;
+                    } else if (rowD > left2) {
+                        normalisationFactor -= (rowD - left2) / tanAngle;
                     }
-                    break;
-            }
-        } else {
-            const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1);
-            const double right1 = overhang / cosAngle;
-            const double left2 = resolution - right1;
-            const double left1 = overhang / sinAngle;
-            const double right2 = resolution - left1;
-            switch (image->channels()) {
-                case 4:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = resolution;
-                        if (rowD < left1) {
-                            normalisationFactor -= (left1 - rowD) * tanAngle;
-                        } else if (rowD > left2) {
-                            normalisationFactor -= (rowD - left2) / tanAngle;
-                        }
-                        if (rowD < right1) {
-                            normalisationFactor -= (right1 - rowD) / tanAngle;
-                        } else if (rowD > right2) {
-                            normalisationFactor -= (rowD - right2) * tanAngle;
-                        }
-                        normalisationFactor = resolution / normalisationFactor;
-                        outputData->at<cv::Vec4d>(row, angle) = normalisationFactor * cv::sum(image->row(row));
+                    if (rowD < right1) {
+                        normalisationFactor -= (right1 - rowD) / tanAngle;
+                    } else if (rowD > right2) {
+                        normalisationFactor -= (rowD - right2) * tanAngle;
                     }
-                    break;
-                case 3:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = resolution;
-                        if (rowD < left1) {
-                            normalisationFactor -= (left1 - rowD) * tanAngle;
-                        } else if (rowD > left2) {
-                            normalisationFactor -= (rowD - left2) / tanAngle;
-                        }
-                        if (rowD < right1) {
-                            normalisationFactor -= (right1 - rowD) / tanAngle;
-                        } else if (rowD > right2) {
-                            normalisationFactor -= (rowD - right2) * tanAngle;
-                        }
-                        normalisationFactor = resolution / normalisationFactor;
-                        cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                        cv::Scalar sum = normalisationFactor * cv::sum(image->row(row));
-                        pixel = { sum[0], sum[1], sum[2] };
+                    normalisationFactor = resolution / normalisationFactor;
+                    cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
+                    cv::Scalar sum = normalisationFactor * cv::sum(image->row(row));
+                    pixel = { sum[0], sum[1], sum[2] };
+                }
+                break;
+            case 1: default:
+                for (auto row=0; row<image->rows; row++) {
+                    const double rowD = row;
+                    double normalisationFactor = resolution;
+                    if (rowD < left1) {
+                        normalisationFactor -= (left1 - rowD) * tanAngle;
+                    } else if (rowD > left2) {
+                        normalisationFactor -= (rowD - left2) / tanAngle;
                     }
-                    break;
-                case 1: default:
-                    for (auto row=0; row<image->rows; row++) {
-                        const double rowD = row;
-                        double normalisationFactor = resolution;
-                        if (rowD < left1) {
-                            normalisationFactor -= (left1 - rowD) * tanAngle;
-                        } else if (rowD > left2) {
-                            normalisationFactor -= (rowD - left2) / tanAngle;
-                        }
-                        if (rowD < right1) {
-                            normalisationFactor -= (right1 - rowD) / tanAngle;
-                        } else if (rowD > right2) {
-                            normalisationFactor -= (rowD - right2) * tanAngle;
-                        }
-                        normalisationFactor = resolution / normalisationFactor;
-                        outputData->at<double>(row, angle) = normalisationFactor * cv::sum(image->row(row))[0];
+                    if (rowD < right1) {
+                        normalisationFactor -= (right1 - rowD) / tanAngle;
+                    } else if (rowD > right2) {
+                        normalisationFactor -= (rowD - right2) * tanAngle;
                     }
-                    break;
-            }
+                    normalisationFactor = resolution / normalisationFactor;
+                    outputData->at<double>(row, angle) = normalisationFactor * cv::sum(image->row(row))[0];
+                }
+                break;
         }
     } else {
         switch (image->channels()) {
@@ -371,9 +273,8 @@ void radonTransform(const std::string& inputFilename,
     Matrix* image = new Matrix;
     image->create(resolution, resolution, originalLoadedImage->type());
     *image = 0;
-    unsigned int fittedResolution = 0;
     if (fullWidth) {
-        fittedResolution = std::floor(std::sqrt(double(resolution * resolution) / 2.0));
+        unsigned int fittedResolution = std::floor(std::sqrt(double(resolution * resolution) / 2.0));
         if ((resolution - fittedResolution) % 2) {
             fittedResolution -= 1;
         }
@@ -392,8 +293,6 @@ void radonTransform(const std::string& inputFilename,
         }
         const unsigned int padding = (resolution - fittedResolution) / 2;
         _OCV::copyMakeBorder(*originalLoadedImage, *image, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
-        
-        //originalLoadedImage->copyTo((*image)(cv::Rect(padding, padding, originalLoadedImage->cols, originalLoadedImage->rows)));
 #ifdef DEBUG
         std::cout << std::endl;
 #endif
@@ -478,8 +377,7 @@ void radonTransform(const std::string& inputFilename,
                                            &counter,
                                            &percentage,
 #endif
-                                           normalise,
-                                           fittedResolution);
+                                           normalise);
     }
     for (auto&& rayTracer : rayTracers) {
         rayTracer.get();
@@ -498,8 +396,14 @@ void radonTransform(const std::string& inputFilename,
             outputFilename = inputFilename.substr(0, periodPosition);
         }
         outputFilename += ".radon";
+        if (fullWidth) {
+            outputFilename += ".sinogram";
+        }
         if (thumbnail) {
             outputFilename += ".thumbnail";
+        }
+        if (highQuality) {
+            outputFilename += ".hq";
         }
         if (imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
             outputFilename += ".jpg";
