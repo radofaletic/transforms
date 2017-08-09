@@ -20,9 +20,9 @@ However, there are several enhancements and caveats to be aware of
     --output=<outputfile>
     --normalise=<on|off>
     --harmonisedScaling=<on|off>
-    --fullwidth
+    --fullwidth (turns off “normalise”)
     --highquality
-    --thumbnail
+    --thumbnail (turns off “highquality”)
 
 ### How to build the program ###
 

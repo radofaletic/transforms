@@ -95,9 +95,9 @@ int main(int argc, char* argv[])
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (“" << (!normalise ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
-            std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (“" << (fullWidth ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (“" << (fullWidth ? "on" : "off") << "”), turns off “normalise”" << std::endl;
             std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
-            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”), turns off “highquality”" << std::endl;
             std::cout << std::endl;
             return 1;
         } else if (fswitch.var("input") || fswitch.var("i")) {

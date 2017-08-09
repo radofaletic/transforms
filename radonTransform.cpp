@@ -18,6 +18,10 @@
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
+#ifdef USE_CUDA
+#include <opencv2/core/cuda.hpp>
+#include <opencv2/cudaimgproc.hpp>
+#endif
 
 #include "imageHelpers.hpp"
 #include "radonTransform.hpp"
@@ -50,7 +54,7 @@ void rayTrace(const Matrix* originalImage,
     image->create(originalImage->rows, originalImage->cols, originalImage->type());
     *image = 0.0;
     cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
-    cv::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+    _OCV::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
     delete rotationMatrix;
     
     if (normalise && std::fmod(rotationAngle, 90.0) > numericFloor) {

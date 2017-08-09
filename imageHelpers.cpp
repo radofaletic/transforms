@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 6th August 2017
+ Rado Faletič (rado.faletic@me.com), 9th August 2017
  */
 
 
@@ -12,6 +12,10 @@
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
+#ifdef USE_CUDA
+#include <opencv2/core/cuda.hpp>
+#include <opencv2/cudaimgproc.hpp>
+#endif
 #include <Magick++.h>
 
 #include "imageHelpers.hpp"
