@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 9th August 2017
+ Rado Faletič (rado.faletic@me.com), 10th August 2017
  */
 
 #include <algorithm>
@@ -65,7 +65,7 @@ void rayTrace(const Matrix* originalImage,
         const double cosAngle = std::cos(rotationAngleRadians);
         const double tanAngle = std::tan(rotationAngleRadians);
         
-        const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1);
+        const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1.0);
         const double right1 = overhang / cosAngle;
         const double left2 = resolution - right1;
         const double left1 = overhang / sinAngle;
@@ -393,15 +393,16 @@ void radonTransform(const std::string& inputFilename,
     /*
      write image file
      */
-    if (!outputFilename.size()) {
+    if (!outputFilename.length()) {
         outputFilename = inputFilename;
         std::size_t periodPosition = outputFilename.rfind(".");
         if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
             outputFilename = inputFilename.substr(0, periodPosition);
         }
-        outputFilename += ".radon";
         if (fullWidth) {
             outputFilename += ".sinogram";
+        } else {
+            outputFilename += ".radon";
         }
         if (thumbnail) {
             outputFilename += ".thumbnail";
@@ -429,7 +430,7 @@ void radonTransform(const std::string& inputFilename,
         delete tmpImage;
     }
     
-    writeImage(outputData, outputFilename, oCols, oRows, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
+    writeImage(outputData, outputFilename, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
     delete outputData;
 #ifdef DEBUG
     std::cout << "done" << std::endl << std::endl;

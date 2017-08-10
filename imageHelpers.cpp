@@ -3,10 +3,12 @@
  
  Functions to assist with pre-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2017
+ Rado Faletič (rado.faletic@me.com), 10th August 2017
  */
 
 
+#include <cstring>
+#include <ctime>
 #include <string>
 #include <valarray>
 
@@ -104,6 +106,36 @@ void readImage(Matrix* workingImage,
         default:
             break;
     }
+    switch (image->orientation()) {
+        case Magick::TopLeftOrientation:
+            break;
+        case Magick::TopRightOrientation:
+            image->flop();
+            break;
+        case Magick::BottomRightOrientation:
+            image->flip();
+            image->flop();
+            break;
+        case Magick::BottomLeftOrientation:
+            image->flip();
+            break;
+        case Magick::LeftTopOrientation:
+            image->rotate(90);
+            image->flip();
+            break;
+        case Magick::RightTopOrientation:
+            image->rotate(90);
+            break;
+        case Magick::RightBottomOrientation:
+            image->rotate(90);
+            image->flop();
+            break;
+        case Magick::LeftBottomOrientation:
+            image->rotate(270);
+            break;
+        case Magick::UndefinedOrientation: default:
+            break;
+    }
     
     // find the minimums and maximums in each colour channel, then flatten via alpha blending
     if (min.size() != nChannels) {
@@ -138,8 +170,8 @@ void readImage(Matrix* workingImage,
         Magick::PixelPacket* rowPixels = image->getPixels(0, row, image->columns(), 1);
         for (auto column=0; column<image->columns(); column++) {
             Magick::Color pixelColour(*(rowPixels + column));
-            bool transparent = false;
             for (auto channel=0; channel<nChannels; channel++) {
+                bool transparent = false;
                 Magick::Quantum colour;
                 switch (channel) {
                     case 0:
@@ -238,8 +270,6 @@ void readImage(Matrix* workingImage,
  */
 void writeImage(cv::Mat* image,
                 const std::string& outputFilename,
-                const unsigned int& nCols,
-                const unsigned int& nRows,
                 const std::valarray<unsigned short int>& minOriginalPixelValue,
                 const std::valarray<unsigned short int>& maxOriginalPixelValue,
                 const bool& harmonisedScaling)
@@ -274,7 +304,7 @@ void writeImage(cv::Mat* image,
         maxPixelValue.resize(nChannels, maxPixelValue.max());
     }
     
-    // determine the linear algebra contants for each channel (i.e. outputImage = scale * image + shift)
+    // determine the linear algebra constants for each channel (i.e. outputImage = scale * image + shift)
     std::valarray<double> scale(1.0, nChannels);
     std::valarray<double> shift(0.0, nChannels);
     for (auto channel=0; channel<nChannels; channel++) {
@@ -284,7 +314,7 @@ void writeImage(cv::Mat* image,
     
     // set up the GraphicsMagick output image, for writing to file
     Magick::InitializeMagick(nullptr);
-    Magick::Image* outputImage = new Magick::Image(Magick::Geometry(nCols, nRows), "black");
+    Magick::Image* outputImage = new Magick::Image(Magick::Geometry(image->cols, image->rows), "black");
     switch (nChannels) {
         case 4:
             outputImage->colorSpace(Magick::CMYKColorspace);
@@ -354,8 +384,44 @@ void writeImage(cv::Mat* image,
             }
             *(outputRowPixelCache + x) = pixelColour;
         }
-     }
+    }
     outputImage->syncPixels();
+    
+    // add meta-data
+    std::time_t theTime = std::time(nullptr);
+    char timeNow[20];
+    std::strftime(timeNow, 20, "%F %T", std::gmtime(&theTime));
+    
+    char timeOffset[7];
+    std::strftime(timeOffset, 7, "%z", std::gmtime(&theTime));
+    if (timeOffset[1] == ':') {
+        timeOffset[5] = timeOffset[3];
+        timeOffset[4] = timeOffset[2];
+        timeOffset[3] = timeOffset[1];
+        timeOffset[2] = '0';
+        timeOffset[1] = '0';
+    } else if (timeOffset[2] == ':') {
+        timeOffset[5] = timeOffset[4];
+        timeOffset[4] = timeOffset[3];
+        timeOffset[3] = timeOffset[2];
+        timeOffset[2] = '0';
+    }
+    
+    char yearNow[5];
+    std::strftime(timeNow, 5, "%Y", std::gmtime(&theTime));
+    std::string copyrightYearString = yearNow;
+    copyrightYearString = "© " + copyrightYearString;
+    
+    outputImage->attribute("Software", std::string("TransForm:radon"));
+    outputImage->attribute("EXIF:Software", std::string("TransForm:radon"));
+    outputImage->attribute("EXIF:ImageWidth", std::to_string(outputImage->columns()));
+    outputImage->attribute("EXIF:ImageLength", std::to_string(outputImage->rows()));
+    outputImage->attribute("EXIF:Orientaton", std::string("0"));
+    outputImage->attribute("EXIF:DateTime", timeNow);
+    outputImage->attribute("EXIF:OffsetTime", timeOffset);
+    outputImage->attribute("EXIF:DateTimeOriginal", timeNow);
+    outputImage->attribute("EXIF:OffsetTimeOriginal", timeOffset);
+    outputImage->attribute("EXIF:Copyright", copyrightYearString);
     
     // write the image to file
     outputImage->write(outputFilename);

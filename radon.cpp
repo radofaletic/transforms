@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2017
+ Rado Faletič (rado.faletic@me.com), 10th August 2017
  */
 
 #include <algorithm>
@@ -71,7 +71,7 @@ unsigned short int hex2dec(std::string hex)
 
 int main(int argc, char* argv[])
 {
-    std::vector<std::string> inputFilenames = { "" };
+    std::vector<std::string> inputFilenames = { };
     std::string outputFilename = "";
     std::string method = "projection";
     bool normalise = true;
@@ -91,13 +91,13 @@ int main(int argc, char* argv[])
             std::cout << "\nby Rado Faletič 2017" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
-            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames[0].length()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (“" << (!normalise ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
             std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (“" << (fullWidth ? "on" : "off") << "”), turns off “normalise”" << std::endl;
             std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
-            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”), turns off “highquality”" << std::endl;
+            std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
         } else if (fswitch.var("input") || fswitch.var("i")) {
@@ -127,9 +127,6 @@ int main(int argc, char* argv[])
     
     if (inputFilenames.size() > 1) {
         outputFilename = "";
-    }
-    if (thumbnail) {
-        highQuality = false;
     }
     if (fullWidth) {
         normalise = false;

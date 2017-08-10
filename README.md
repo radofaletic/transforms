@@ -22,11 +22,11 @@ However, there are several enhancements and caveats to be aware of
     --harmonisedScaling=<on|off>
     --fullwidth (turns off “normalise”)
     --highquality
-    --thumbnail (turns off “highquality”)
+    --thumbnail
 
 ### How to build the program ###
 
-There’s a Makefile in the directory. Simply comment/uncomment the relevant `CXXFLAGS` and `LDLIBS` definitions, and run “`make`”.
+There’s a Makefile in the directory. Simply comment/uncomment the relevant `CXXFLAGS`, `CPPFLAGS` and `LDLIBS` definitions, and run “`make`”.
 
 ### Requirements ###
 

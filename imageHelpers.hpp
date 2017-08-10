@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2017
+ Rado Faletič (rado.faletic@me.com), 10th August 2017
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -39,8 +39,6 @@ void readImage(Matrix*,
 
 void writeImage(cv::Mat*,
                 const std::string&, // output filename
-                const unsigned int&, // number of columns
-                const unsigned int&, // number of rows
                 const std::valarray<unsigned short int>&, // scaling minima
                 const std::valarray<unsigned short int>&, // scaling maxima
                 const bool& = true // use harmonised colour scaling
