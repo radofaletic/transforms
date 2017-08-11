@@ -1,6 +1,6 @@
 {
-    "name": "TransForm:radon",
-    "version": "0.6",
+    "name": "transform_radon",
+    "version": "1.0.0",
     "description": "AWS Lambda code to perform TransForm:radon",
     "main": "index.js",
     "scripts": {
