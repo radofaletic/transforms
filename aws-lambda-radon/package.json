@@ -1,0 +1,15 @@
+{
+    "name": "TransForm:radon",
+    "version": "0.6",
+    "description": "AWS Lambda code to perform TransForm:radon",
+    "main": "index.js",
+    "scripts": {
+        "start": "node index.js"
+    },
+    "author": "Rado Faletič",
+    "license": "UNLICENSED",
+    "dependencies": {
+        "async": "latest",
+        "aws-sdk": "latest"
+    }
+}
