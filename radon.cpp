@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 10th August 2017
+ Rado Faletič (rado.faletic@me.com), 11th August 2017
  */
 
 #include <algorithm>
@@ -76,7 +76,7 @@ int main(int argc, char* argv[])
     std::string method = "projection";
     bool normalise = true;
     bool harmonisedScaling = true;
-    bool fullWidth = false;
+    bool sinogram = false;
     bool highQuality = false;
     bool thumbnail = false;
     
@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (“" << (!normalise ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
-            std::cout << "--fullwidth" << std::endl << "\tkeep the full width of projection data (“" << (fullWidth ? "on" : "off") << "”), turns off “normalise”" << std::endl;
+            std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalise”" << std::endl;
             std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << std::endl;
@@ -110,9 +110,9 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("harmonise") || fswitch.var("harmonize") || fswitch.var("harmonised") || fswitch.var("harmonized") || fswitch.var("harmonisedscaling") || fswitch.var("harmonizedscaling") || fswitch.var("harmonisedScaling") || fswitch.var("harmonizedScaling")) {
             std::string n = fswitch.val();
             harmonisedScaling = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
-        } else if (fswitch.var("fullwidth") || fswitch.var("fullWidth") || fswitch.var("full-width")) {
+        } else if (fswitch.var("sinogram")) {
             std::string y = fswitch.val();
-            fullWidth = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
+            sinogram = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch.var("highquality") || fswitch.var("high-quality") || fswitch.var("hq")) {
             std::string y = fswitch.val();
             highQuality = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
@@ -128,12 +128,12 @@ int main(int argc, char* argv[])
     if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
-    if (fullWidth) {
+    if (sinogram) {
         normalise = false;
     }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, fullWidth, highQuality, thumbnail);
+            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, sinogram, highQuality, thumbnail);
         }
     }
     

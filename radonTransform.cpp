@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 10th August 2017
+ Rado Faletič (rado.faletic@me.com), 11th August 2017
  */
 
 #include <algorithm>
@@ -28,10 +28,6 @@
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846264338327950288
-#endif
-
-#ifndef M_PI_2
-#define M_PI_2 1.57079632679489661923132169163975144
 #endif
 
 const double numericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
@@ -178,7 +174,7 @@ void radonTransform(const std::string& inputFilename,
                     std::string outputFilename,
                     const bool& normalise,
                     const bool& harmonisedScaling,
-                    const bool& fullWidth,
+                    const bool& sinogram,
                     const bool& highQuality,
                     const bool& thumbnail)
 {
@@ -277,7 +273,7 @@ void radonTransform(const std::string& inputFilename,
     Matrix* image = new Matrix;
     image->create(resolution, resolution, originalLoadedImage->type());
     *image = 0;
-    if (fullWidth) {
+    if (sinogram) {
         unsigned int fittedResolution = std::floor(std::sqrt(double(resolution * resolution) / 2.0));
         if ((resolution - fittedResolution) % 2) {
             fittedResolution -= 1;
@@ -351,12 +347,12 @@ void radonTransform(const std::string& inputFilename,
     std::cout << std::endl;
     if (thumbnail) {
         std::cout << " · creating thumbnail: ";
-    } else if (fullWidth && !normalise) {
-        std::cout << " · full projection width & no normalisation: ";
+    } else if (sinogram && !normalise) {
+        std::cout << " · full sinogram width & no normalisation: ";
     } else if (!normalise) {
         std::cout << " · no normalisation: ";
-    } else if (fullWidth) {
-        std::cout << " · full projection width: ";
+    } else if (sinogram) {
+        std::cout << " · full sinogram width: ";
     }
     std::cout << "  0%";
     std::cout.flush();
@@ -399,7 +395,7 @@ void radonTransform(const std::string& inputFilename,
         if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
             outputFilename = inputFilename.substr(0, periodPosition);
         }
-        if (fullWidth) {
+        if (sinogram) {
             outputFilename += ".sinogram";
         } else {
             outputFilename += ".radon";
@@ -410,9 +406,11 @@ void radonTransform(const std::string& inputFilename,
         if (highQuality) {
             outputFilename += ".hq";
         }
-        if (imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
+        if (imageFiletype == "TIF" || imageFiletype == "TIFF" || imageFiletype == "BIGTIFF") {
+            outputFilename += ".tiff";
+        } else if (outputData->channels() == 4 || imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
             outputFilename += ".jpg";
-        } else {
+        } else  {
             outputFilename += ".png";
         }
     }
