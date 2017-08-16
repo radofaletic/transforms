@@ -2,7 +2,7 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 15th August 2017
+# Rado Faletič (rado.faletic@me.com), 16th August 2017
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -19,9 +19,9 @@ LDLIBS := `./libraries/bin/GraphicsMagick++-config --libs`
 UNAME := $(shell uname)
 
 ifeq ($(UNAME), Linux) # Linux
-CXXFLAGS := -std=c++11 -static $(CXXFLAGS)
-LDFLAGS := -L./libraries/lib64 $(LDFLAGS) `pkg-config --static --libs-only-L ./libraries/lib/pkgconfig/opencv.pc`
-LDLIBS := $(LDLIBS) `pkg-config --static --libs-only-l ./libraries/lib/pkgconfig/opencv.pc`
+CXXFLAGS := -std=c++11 $(CXXFLAGS) -Wl,-rpath,'./libraries/lib'
+LDFLAGS := $(LDFLAGS) `pkg-config --libs-only-L ./libraries/lib/pkgconfig/opencv.pc`
+LDLIBS := $(LDLIBS) `pkg-config --libs-only-l ./libraries/lib/pkgconfig/opencv.pc`
 else
 ifeq ($(UNAME), Darwin) # macOS
 CXXFLAGS := -std=c++14 $(CXXFLAGS)
