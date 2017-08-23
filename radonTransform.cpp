@@ -67,7 +67,7 @@ void rayTrace(const Matrix* originalImage,
         const double left1 = overhang / sinAngle;
         const double right2 = resolution - left1;
         switch (image->channels()) {
-            case 4:
+                case 4:
                 for (auto row=0; row<image->rows; row++) {
                     const double rowD = row;
                     double normalisationFactor = resolution;
@@ -85,7 +85,7 @@ void rayTrace(const Matrix* originalImage,
                     outputData->at<cv::Vec4d>(row, angle) = normalisationFactor * cv::sum(image->row(row));
                 }
                 break;
-            case 3:
+                case 3:
                 for (auto row=0; row<image->rows; row++) {
                     const double rowD = row;
                     double normalisationFactor = resolution;
@@ -105,7 +105,7 @@ void rayTrace(const Matrix* originalImage,
                     pixel = { sum[0], sum[1], sum[2] };
                 }
                 break;
-            case 1: default:
+                case 1: default:
                 for (auto row=0; row<image->rows; row++) {
                     const double rowD = row;
                     double normalisationFactor = resolution;
@@ -126,19 +126,19 @@ void rayTrace(const Matrix* originalImage,
         }
     } else {
         switch (image->channels()) {
-            case 4:
+                case 4:
                 for (auto row=0; row<image->rows; row++) {
                     outputData->at<cv::Vec4d>(row, angle) = cv::sum(image->row(row));
                 }
                 break;
-            case 3:
+                case 3:
                 for (auto row=0; row<image->rows; row++) {
                     cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
                     cv::Scalar sum = cv::sum(image->row(row));
                     pixel = { sum[0], sum[1], sum[2] };
                 }
                 break;
-            case 1: default:
+                case 1: default:
                 for (auto row=0; row<image->rows; row++) {
                     outputData->at<double>(row, angle) = cv::sum(image->row(row))[0];
                 }
@@ -321,13 +321,13 @@ void radonTransform(const std::string& inputFilename,
     
     cv::Mat* outputData = new cv::Mat;
     switch (image->channels()) {
-        case 4:
+            case 4:
             outputData->create(resolution, resolution, CV_64FC4);
             break;
-        case 3:
+            case 3:
             outputData->create(resolution, resolution, CV_64FC3);
             break;
-        case 1: default:
+            case 1: default:
             outputData->create(resolution, resolution, CV_64FC1);
             break;
     }
@@ -360,27 +360,41 @@ void radonTransform(const std::string& inputFilename,
     std::size_t counter = 0;
     unsigned short int percentage = 0;
 #endif
-    std::vector< std::future<void> > rayTracers(nCores);
-    for (auto angle=0; angle<resolution; angle++) {
-        auto threadKey = angle % nCores;
-        if (angle >= nCores) {
-            rayTracers[threadKey].get();
-        }
-        
-        rayTracers[threadKey] = std::async(std::launch::async,
-                                           rayTrace,
-                                           image,
-                                           angle,
-                                           outputData,
+    if (nCores == 1) { // no need to use threading directives if we are only using 1 core
+        for (auto angle=0; angle<resolution; angle++) {
+            rayTrace(image,
+                     angle,
+                     outputData,
 #ifdef DEBUG
-                                           &m,
-                                           &counter,
-                                           &percentage,
+                     &m,
+                     &counter,
+                     &percentage,
 #endif
-                                           normalise);
-    }
-    for (auto&& rayTracer : rayTracers) {
-        rayTracer.get();
+                     normalise);
+        }
+    } else {
+        std::vector< std::future<void> > rayTracers(nCores);
+        for (auto angle=0; angle<resolution; angle++) {
+            auto threadKey = angle % nCores;
+            if (angle >= nCores) {
+                rayTracers[threadKey].get();
+            }
+            
+            rayTracers[threadKey] = std::async(std::launch::async,
+                                               rayTrace,
+                                               image,
+                                               angle,
+                                               outputData,
+#ifdef DEBUG
+                                               &m,
+                                               &counter,
+                                               &percentage,
+#endif
+                                               normalise);
+        }
+        for (auto&& rayTracer : rayTracers) {
+            rayTracer.get();
+        }
     }
 #ifdef DEBUG
     std::cout << "\b\b\b\b100%… done" << std::endl;
