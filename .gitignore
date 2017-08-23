@@ -8,7 +8,6 @@
 *.so
 main
 radon
-aws-lambda-radon/radon
 
 # OS generated files #
 ######################

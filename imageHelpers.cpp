@@ -3,10 +3,11 @@
  
  Functions to assist with pre-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 10th August 2017
+ Rado Faletič (rado.faletic@me.com), 23rd August 2017
  */
 
 
+#include <algorithm>
 #include <cstring>
 #include <ctime>
 #include <string>
@@ -264,6 +265,7 @@ void readImage(Matrix* workingImage,
     tmpImage->copyTo(*workingImage);
     delete tmpImage;
 }
+
 
 /*
  write the image to file using GraphicsMagick (Magick++)

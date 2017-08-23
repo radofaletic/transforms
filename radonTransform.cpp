@@ -3,18 +3,20 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 11th August 2017
+ Rado Faletič (rado.faletic@me.com), 23rd August 2017
  */
+
 
 #include <algorithm>
 #include <cmath>
-#include <future>
 #include <iostream>
 #include <limits>
-#include <mutex>
 #include <string>
 #include <valarray>
 #include <vector>
+#ifdef DEBUG
+#include <thread>
+#endif
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp>
@@ -26,24 +28,13 @@
 #include "imageHelpers.hpp"
 #include "radonTransform.hpp"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846264338327950288
-#endif
-
-const double numericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
 
 /*
  add up all of the scalar colour values (for each channel) along each row of an image
  */
 void rayTrace(const Matrix* originalImage,
               const std::size_t angle,
-              cv::Mat* outputData,
-#ifdef DEBUG
-              std::mutex* m,
-              std::size_t* counter,
-              unsigned short int* percentage,
-#endif
-              const bool& normalise = true)
+              cv::Mat* outputData)
 {
     const double rotationAngle = double(180 * angle) / double(originalImage->cols);
     Matrix* image = new Matrix;
@@ -52,118 +43,101 @@ void rayTrace(const Matrix* originalImage,
     cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
     _OCV::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
     delete rotationMatrix;
-    
-    if (normalise && std::fmod(rotationAngle, 90.0) > numericFloor) {
-        const double rotationAngleRadians = std::fmod(rotationAngle, 90.0) * M_PI / 180.0; // the calculations are the same for every 90°
-        const double resolution = image->rows;
-        
-        const double sinAngle = std::sin(rotationAngleRadians);
-        const double cosAngle = std::cos(rotationAngleRadians);
-        const double tanAngle = std::tan(rotationAngleRadians);
-        
-        const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1.0);
-        const double right1 = overhang / cosAngle;
-        const double left2 = resolution - right1;
-        const double left1 = overhang / sinAngle;
-        const double right2 = resolution - left1;
-        switch (image->channels()) {
-                case 4:
-                for (auto row=0; row<image->rows; row++) {
-                    const double rowD = row;
-                    double normalisationFactor = resolution;
-                    if (rowD < left1) {
-                        normalisationFactor -= (left1 - rowD) * tanAngle;
-                    } else if (rowD > left2) {
-                        normalisationFactor -= (rowD - left2) / tanAngle;
-                    }
-                    if (rowD < right1) {
-                        normalisationFactor -= (right1 - rowD) / tanAngle;
-                    } else if (rowD > right2) {
-                        normalisationFactor -= (rowD - right2) * tanAngle;
-                    }
-                    normalisationFactor = resolution / normalisationFactor;
-                    outputData->at<cv::Vec4d>(row, angle) = normalisationFactor * cv::sum(image->row(row));
-                }
-                break;
-                case 3:
-                for (auto row=0; row<image->rows; row++) {
-                    const double rowD = row;
-                    double normalisationFactor = resolution;
-                    if (rowD < left1) {
-                        normalisationFactor -= (left1 - rowD) * tanAngle;
-                    } else if (rowD > left2) {
-                        normalisationFactor -= (rowD - left2) / tanAngle;
-                    }
-                    if (rowD < right1) {
-                        normalisationFactor -= (right1 - rowD) / tanAngle;
-                    } else if (rowD > right2) {
-                        normalisationFactor -= (rowD - right2) * tanAngle;
-                    }
-                    normalisationFactor = resolution / normalisationFactor;
-                    cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                    cv::Scalar sum = normalisationFactor * cv::sum(image->row(row));
-                    pixel = { sum[0], sum[1], sum[2] };
-                }
-                break;
-                case 1: default:
-                for (auto row=0; row<image->rows; row++) {
-                    const double rowD = row;
-                    double normalisationFactor = resolution;
-                    if (rowD < left1) {
-                        normalisationFactor -= (left1 - rowD) * tanAngle;
-                    } else if (rowD > left2) {
-                        normalisationFactor -= (rowD - left2) / tanAngle;
-                    }
-                    if (rowD < right1) {
-                        normalisationFactor -= (right1 - rowD) / tanAngle;
-                    } else if (rowD > right2) {
-                        normalisationFactor -= (rowD - right2) * tanAngle;
-                    }
-                    normalisationFactor = resolution / normalisationFactor;
-                    outputData->at<double>(row, angle) = normalisationFactor * cv::sum(image->row(row))[0];
-                }
-                break;
-        }
-    } else {
-        switch (image->channels()) {
-                case 4:
-                for (auto row=0; row<image->rows; row++) {
-                    outputData->at<cv::Vec4d>(row, angle) = cv::sum(image->row(row));
-                }
-                break;
-                case 3:
-                for (auto row=0; row<image->rows; row++) {
-                    cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                    cv::Scalar sum = cv::sum(image->row(row));
-                    pixel = { sum[0], sum[1], sum[2] };
-                }
-                break;
-                case 1: default:
-                for (auto row=0; row<image->rows; row++) {
-                    outputData->at<double>(row, angle) = cv::sum(image->row(row))[0];
-                }
-                break;
-        }
+    switch (image->channels()) {
+            case 4:
+            for (auto row=0; row<image->rows; row++) {
+                outputData->at<cv::Vec4d>(row, angle) = cv::sum(image->row(row));
+            }
+            break;
+            case 3:
+            for (auto row=0; row<image->rows; row++) {
+                cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
+                cv::Scalar sum = cv::sum(image->row(row));
+                pixel = { sum[0], sum[1], sum[2] };
+            }
+            break;
+            case 1: default:
+            for (auto row=0; row<image->rows; row++) {
+                outputData->at<double>(row, angle) = cv::sum(image->row(row))[0];
+            }
+            break;
     }
     delete image;
-#ifdef DEBUG
-    std::lock_guard<std::mutex> lck{*m};
-    //m->lock();
-    const unsigned short newPercentage = 100 * (double((*counter)++) / double(originalImage->cols));
-    if (newPercentage > *percentage) {
-        *percentage = newPercentage;
-        std::cout << "\b\b\b\b";
-        if (newPercentage < 100) {
-            std::cout << " ";
-            if (newPercentage < 10) {
-                std::cout << " ";
+}
+
+
+/*
+ considering each column to represent a projection along the rows of a rotate square, normalise with the proportional length of the intersected segment of the square
+ */
+void rotatedSquareNormalise(cv::Mat* image)
+{
+    //
+    const double numericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
+#ifndef M_PI
+    const double M_PI = 3.14159265358979323846264338327950288;
+#endif
+    cv::Mat* normalisation = new cv::Mat;
+    normalisation->create(image->rows, image->cols, image->type());
+    *normalisation = 1.0;
+    for (auto angle=0; angle<normalisation->cols; angle++) {
+        const double rotationAngle = double(180 * angle) / double(normalisation->cols);
+        if (std::fmod(rotationAngle, 90.0) > numericFloor) {
+            for (auto row=0; row<normalisation->rows; row++) {
+                const double rotationAngleRadians = std::fmod(rotationAngle, 90.0) * M_PI / 180.0; // the calculations are the same for every 90°
+                const double resolution = normalisation->rows;
+                const double sinAngle = std::sin(rotationAngleRadians);
+                const double cosAngle = std::cos(rotationAngleRadians);
+                const double tanAngle = std::tan(rotationAngleRadians);
+                const double overhang = 0.5 * resolution * (sinAngle + cosAngle - 1.0);
+                const double right1 = overhang / cosAngle;
+                const double left2 = resolution - right1;
+                const double left1 = overhang / sinAngle;
+                const double right2 = resolution - left1;
+                const double rowD = row;
+                double normalisationFactor = resolution;
+                if (rowD < left1) {
+                    normalisationFactor -= (left1 - rowD) * tanAngle;
+                } else if (rowD > left2) {
+                    normalisationFactor -= (rowD - left2) / tanAngle;
+                }
+                if (rowD < right1) {
+                    normalisationFactor -= (right1 - rowD) / tanAngle;
+                } else if (rowD > right2) {
+                    normalisationFactor -= (rowD - right2) * tanAngle;
+                }
+                normalisationFactor = resolution / normalisationFactor;
+                switch (normalisation->channels()) {
+                        case 4:
+                        normalisation->at<cv::Vec4d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor, normalisationFactor };
+                        break;
+                        case 3:
+                        normalisation->at<cv::Vec3d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor };
+                        break;
+                        case 1: default:
+                        normalisation->at<double>(row, angle) = normalisationFactor;
+                        break;
+                }
+            }
+        } else {
+            for (auto row=0; row<normalisation->rows; row++) {
+                switch (normalisation->channels()) {
+                        case 4:
+                        normalisation->at<cv::Vec4d>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
+                        break;
+                        case 3:
+                        normalisation->at<cv::Vec3d>(row, angle) = { 1.0, 1.0, 1.0 };
+                        break;
+                        case 1: default:
+                        normalisation->at<double>(row, angle) = 1.0;
+                        break;
+                }
             }
         }
-        std::cout << newPercentage << "%";
-        std::cout.flush();
     }
-    //m->unlock();
-#endif
+    cv::Mat* originalImage = new cv::Mat(image->clone());
+    cv::multiply(*originalImage, *normalisation, *image);
+    delete originalImage;
+    delete normalisation;
 }
 
 
@@ -336,69 +310,52 @@ void radonTransform(const std::string& inputFilename,
     /*
      generate the sinogram values, angle-by-angle and row-by-row
      */
-#if defined _WIN32 || defined __MACH__
-    const auto nCores = std::thread::hardware_concurrency() - 1;
-#else
-    const auto nCores = std::thread::hardware_concurrency();
-#endif
 #ifdef DEBUG
     std::cout << std::endl << "performing ray tracing";
-    std::cout << " with " << nCores << " thread" << (nCores == 1 ? "" : "s");
+    std::cout << " (utilising " << std::thread::hardware_concurrency() << " compute core" << (std::thread::hardware_concurrency() == 1 ? "" : "s") << ")";
     std::cout << std::endl;
     if (thumbnail) {
         std::cout << " · creating thumbnail: ";
-    } else if (sinogram && !normalise) {
-        std::cout << " · full sinogram width & no normalisation: ";
-    } else if (!normalise) {
-        std::cout << " · no normalisation: ";
     } else if (sinogram) {
         std::cout << " · full sinogram width: ";
     }
     std::cout << "  0%";
     std::cout.flush();
-    std::mutex m;
-    std::size_t counter = 0;
     unsigned short int percentage = 0;
 #endif
-    if (nCores == 1) { // no need to use threading directives if we are only using 1 core
-        for (auto angle=0; angle<resolution; angle++) {
-            rayTrace(image,
-                     angle,
-                     outputData,
+    for (auto angle=0; angle<resolution; angle++) {
+        rayTrace(image, angle, outputData);
 #ifdef DEBUG
-                     &m,
-                     &counter,
-                     &percentage,
-#endif
-                     normalise);
-        }
-    } else {
-        std::vector< std::future<void> > rayTracers(nCores);
-        for (auto angle=0; angle<resolution; angle++) {
-            auto threadKey = angle % nCores;
-            if (angle >= nCores) {
-                rayTracers[threadKey].get();
+        const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
+        if (newPercentage > percentage) {
+            percentage = newPercentage;
+            std::cout << "\b\b\b\b";
+            if (newPercentage < 100) {
+                std::cout << " ";
+                if (newPercentage < 10) {
+                    std::cout << " ";
+                }
             }
-            
-            rayTracers[threadKey] = std::async(std::launch::async,
-                                               rayTrace,
-                                               image,
-                                               angle,
-                                               outputData,
-#ifdef DEBUG
-                                               &m,
-                                               &counter,
-                                               &percentage,
+            std::cout << newPercentage << "%";
+            std::cout.flush();
+        }
 #endif
-                                               normalise);
-        }
-        for (auto&& rayTracer : rayTracers) {
-            rayTracer.get();
-        }
     }
 #ifdef DEBUG
     std::cout << "\b\b\b\b100%… done" << std::endl;
 #endif
+    
+    
+    /*
+     normalise the output image
+     */
+    if (normalise) {
+        std::cout << "normalising the data…";
+        std::cout.flush();
+        rotatedSquareNormalise(outputData);
+        std::cout << " done" << std::endl;
+    }
+    
     
     /*
      write image file

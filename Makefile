@@ -2,13 +2,13 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 16th August 2017
+# Rado Faletič (rado.faletic@me.com), 23rd August 2017
 #
 
 .SUFFIXES: .cpp .o .hpp
 
 # additional available CXXFLAGS include
-#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is slower on a desktop Mac plus there seems to be a memory leak somewhere in the threading
+#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is much slower on a desktop Mac
 #  -DUSE_CUDA in order to enable the CUDA GPU features of OpenCV (untested)
 
 CXXFLAGS := -O3 -DDEBUG `./libraries/bin/GraphicsMagick++-config --cxxflags`
@@ -19,7 +19,7 @@ LDLIBS := `./libraries/bin/GraphicsMagick++-config --libs`
 UNAME := $(shell uname)
 
 ifeq ($(UNAME), Linux) # Linux
-CXXFLAGS := -std=c++11 $(CXXFLAGS) -Wl,-rpath,'./libraries/lib'
+CXXFLAGS := -std=c++11 -fopenmp -D_GLIBCXX_PARALLEL $(CXXFLAGS) -Wl,-rpath,'./libraries/lib'
 LDFLAGS := $(LDFLAGS) `pkg-config --libs-only-L ./libraries/lib/pkgconfig/opencv.pc`
 LDLIBS := $(LDLIBS) `pkg-config --libs-only-l ./libraries/lib/pkgconfig/opencv.pc`
 else
@@ -41,4 +41,4 @@ imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
 radonTransform.o: imageHelpers.hpp radonTransform.hpp radonTransform.cpp
 
 clean:
-	/bin/rm -f *.o radon aws-lambda/radon
+	/bin/rm -f *.o radon

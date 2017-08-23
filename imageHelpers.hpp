@@ -3,11 +3,12 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 10th August 2017
+ Rado Faletič (rado.faletic@me.com), 23rd August 2017
  */
 
 #ifndef _IMAGE_HELPERS_H_
 #define _IMAGE_HELPERS_H_
+
 
 #include <string>
 #include <valarray>
@@ -29,7 +30,6 @@ using Matrix = _OCV::Mat;
 #endif /* USE_CUDA */
 
 
-
 void readImage(Matrix*,
                const std::string&, // input filename
                std::string&, // image type
@@ -43,5 +43,6 @@ void writeImage(cv::Mat*,
                 const std::valarray<unsigned short int>&, // scaling maxima
                 const bool& = true // use harmonised colour scaling
 );
+
 
 #endif /* _IMAGE_HELPERS_H_ */
