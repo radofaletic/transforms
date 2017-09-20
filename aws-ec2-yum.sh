@@ -10,6 +10,8 @@ sudo yum install git ftp sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm
 
 # create new ssh key
 ssh-keygen; # then need to copy ~/.ssh/id_rsa.pub to the Bitbucket console
+cat .ssh/id_rsa.pub;
+
 
 #
 # at this point, you need to set up git, and pull the code down into the ~ec2-user home directory
