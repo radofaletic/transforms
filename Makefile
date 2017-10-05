@@ -2,7 +2,7 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 20th September 2017
+# Rado Faletič (rado.faletic@me.com), 4th October 2017
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -24,9 +24,9 @@ LDFLAGS := $(LDFLAGS) `pkg-config --libs-only-L ./libraries/lib/pkgconfig/opencv
 LDLIBS := $(LDLIBS) `pkg-config --libs-only-l ./libraries/lib/pkgconfig/opencv.pc`
 else
 ifeq ($(UNAME), Darwin) # macOS
-CXXFLAGS := -std=c++14 -rpath './libraries/lib' $(CXXFLAGS)
-CPPFLAGS := -F ./libraries/opencv-3.3.0/macos $(CPPFLAGS)
-LDLIBS := -framework opencv2 -framework OpenCL -framework Accelerate $(LDLIBS)
+CXXFLAGS := -std=c++14 $(CXXFLAGS)
+CPPFLAGS := -F ./libraries/lib $(CPPFLAGS)
+LDLIBS := -framework opencv2 -framework OpenCL -framework Accelerate -rpath './libraries/lib' $(LDLIBS)
 endif
 endif
 
