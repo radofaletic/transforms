@@ -35,13 +35,13 @@ make; make install;
 cd ..; rm -rf libwebp-0.6.0;
 
 # JasPer
-wget http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.12.tar.gz;
-tar zxf jasper-2.0.12.tar.gz; cd jasper-2.0.12;
+wget http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.14.tar.gz;
+tar zxf jasper-2.0.14.tar.gz; cd jasper-2.0.14;
 mv CMakeLists.txt CMakeLists.txt.orig; sed '3d' CMakeLists.txt.orig > CMakeLists.txt; # need to remove a line that causes build problems
 mkdir aws; cd aws;
 CPPFLAGS=-I/home/ec2-user/sinogram/libraries/include LDFLAGS=-L/home/ec2-user/sinogram/libraries/lib cmake -D CMAKE_BUILD_TYPE=Release -D CMAKE_INSTALL_PREFIX=/home/ec2-user/sinogram/libraries -D CMAKE_INSTALL_LIBDIR=/home/ec2-user/sinogram/libraries/lib ..;
 make; make install;
-cd ../..; rm -rf jasper-2.0.12;
+cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.26/GraphicsMagick-1.3.26.tar.xz;
