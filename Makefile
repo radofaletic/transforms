@@ -2,7 +2,7 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 4th October 2017
+# Rado Faletič (rado.faletic@me.com), 28th November 2017
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -36,9 +36,9 @@ default: radon
 
 radon: $(OBJS)
 
-imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
+imageHelpers.o: opencv.hpp imageHelpers.hpp imageHelpers.cpp
 
-radonTransform.o: imageHelpers.hpp radonTransform.hpp radonTransform.cpp
+radonTransform.o: opencv.hpp imageHelpers.hpp radonTransform.hpp radonTransform.cpp
 
 clean:
 	/bin/rm -f *.o radon

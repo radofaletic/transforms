@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 23rd August 2017
+ Rado Faletič (rado.faletic@me.com), 28th November 2017
  */
 
 
@@ -26,6 +26,7 @@
 #endif
 
 #include "imageHelpers.hpp"
+#include "opencv.hpp"
 #include "radonTransform.hpp"
 
 

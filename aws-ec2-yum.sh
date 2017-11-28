@@ -29,10 +29,10 @@ make; make install;
 cd ..; rm -rf GraphicsMagick-1.3.26;
 
 # OpenCV
-wget https://codeload.github.com/opencv/opencv/tar.gz/3.3.0; mv 3.3.0 opencv-3.3.0.tar.gz;
-tar zxf opencv-3.3.0.tar.gz; cd opencv-3.3.0; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
+tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir aws; cd aws;
 CPPFLAGS=-I/home/ec2-user/sinogram/libraries/include LDFLAGS=-L/home/ec2-user/sinogram/libraries/lib cmake -D CMAKE_BUILD_TYPE=RELEASE -D ENABLE_CXX11=ON -D BUILD_opencv_calib3d=OFF -D BUILD_opencv_features2d=OFF -D BUILD_opencv_dnn=OFF -D BUILD_opencv_flann=OFF -D BUILD_opencv_hal=OFF -D BUILD_opencv_highgui=OFF -D BUILD_opencv_imgcodecs=OFF -D BUILD_opencv_ml=OFF -D BUILD_opencv_objdetect=OFF -D BUILD_opencv_photo=OFF -D BUILD_opencv_shape=OFF -D BUILD_opencv_stitching=OFF -D BUILD_opencv_superres=OFF -D BUILD_opencv_ts=OFF -D BUILD_opencv_video=OFF -D BUILD_opencv_videoio=OFF -D BUILD_opencv_videostab=OFF -D BUILD_opencv_viz=OFF -D BUILD_opencv_python=OFF -D BUILD_opencv_python2=OFF -D BUILD_opencv_python3=OFF -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D CMAKE_INSTALL_PREFIX=/home/ec2-user/sinogram/libraries ..;
 make; make install;
-cd ../..; rm -rf opencv-3.3.0;
+cd ../..; rm -rf opencv-3.3.1;
 
 cd ..;

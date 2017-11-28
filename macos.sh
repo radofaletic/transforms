@@ -8,6 +8,7 @@ HOME=/Users/rado
 #cd $HOME/Xcode
 #git clone git@bitbucket.org:radofaletic/sinogram.git;
 
+cd libraries;
 
 # lzma-xz
 curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz
@@ -66,10 +67,6 @@ CPPFLAGS=-I$HOME/Xcode/TransForm/libraries/include LDFLAGS=-L$HOME/Xcode/TransFo
 make; make install;
 cd ../..; rm -rf jasper-2.0.14;
 
-
-
-
-
 # GraphicsMagick
 curl -O https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.26/GraphicsMagick-1.3.26.tar.gz;
 tar zxf GraphicsMagick-1.3.26.tar.gz; cd GraphicsMagick-1.3.26;
@@ -78,9 +75,9 @@ make; make install;
 cd ..; rm -rf GraphicsMagick-1.3.26;
 
 # OpenCV
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.3.0; mv 3.3.0 opencv-3.3.0.tar.gz;
-tar zxf opencv-3.3.0.tar.gz; cd opencv-3.3.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
+tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py .;
-mv opencv2.framework ../../lib; cd ../..; rm -rf opencv-3.3.0;
+mv opencv2.framework ../../lib; cd ../..; rm -rf opencv-3.3.1;
 
 cd ..;
