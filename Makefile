@@ -26,7 +26,7 @@ else
 ifeq ($(UNAME), Darwin) # macOS
 
 CXXFLAGS := -std=c++14 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
-CPPFLAGS := -F /usr/local/lib `GraphicsMagick++-config --cppflags`
+CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
 LDFLAGS := `GraphicsMagick++-config --ldflags`
 LDLIBS := -framework opencv2 -framework OpenCL -framework Accelerate `GraphicsMagick++-config --libs`
 

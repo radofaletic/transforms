@@ -68,6 +68,6 @@ cd ..; rm -rf GraphicsMagick-1.3.26;
 curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
 tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py .;
-sudo mv opencv2.framework /usr/local/lib; cd ../..; rm -rf opencv-3.3.1;
+sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks; cd ../..; rm -rf opencv-3.3.1;
 
 cd ..;
