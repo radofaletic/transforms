@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 28th November 2017
+ Rado Faletič (rado.faletic@me.com), 5th December 2017
  */
 
 
@@ -19,6 +19,7 @@
 #endif
 
 #include <opencv2/core.hpp>
+#include <opencv2/core/ocl.hpp>
 #include <opencv2/imgproc.hpp>
 #ifdef USE_CUDA
 #include <opencv2/core/cuda.hpp>
@@ -41,25 +42,29 @@ void rayTrace(const Matrix* originalImage,
     Matrix* image = new Matrix;
     image->create(originalImage->rows, originalImage->cols, originalImage->type());
     *image = 0.0;
-    cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
+#ifdef USE_CUDA
+    Matrix* rotationMatrix = new Matrix(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
+#else
+    Matrix* rotationMatrix = new Matrix((cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
+#endif
     _OCV::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
     delete rotationMatrix;
     switch (image->channels()) {
-            case 4:
+        case 4:
             for (auto row=0; row<image->rows; row++) {
-                outputData->at<cv::Vec4d>(row, angle) = cv::sum(image->row(row));
+                outputData->at<cv::Vec4d>(row, angle) = _OCV::sum(image->row(row));
             }
             break;
-            case 3:
+        case 3:
             for (auto row=0; row<image->rows; row++) {
                 cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                cv::Scalar sum = cv::sum(image->row(row));
+                cv::Scalar sum = _OCV::sum(image->row(row));
                 pixel = { sum[0], sum[1], sum[2] };
             }
             break;
-            case 1: default:
+        case 1: default:
             for (auto row=0; row<image->rows; row++) {
-                outputData->at<double>(row, angle) = cv::sum(image->row(row))[0];
+                outputData->at<double>(row, angle) = _OCV::sum(image->row(row))[0];
             }
             break;
     }
@@ -108,13 +113,16 @@ void rotatedSquareNormalise(cv::Mat* image)
                 }
                 normalisationFactor = resolution / normalisationFactor;
                 switch (normalisation->channels()) {
-                        case 4:
+                    case 4:
                         normalisation->at<cv::Vec4d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor, normalisationFactor };
                         break;
-                        case 3:
+                    case 3:
                         normalisation->at<cv::Vec3d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor };
                         break;
-                        case 1: default:
+                    case 2:
+                        normalisation->at<cv::Vec3d>(row, angle) = { normalisationFactor, normalisationFactor };
+                        break;
+                    case 1: default:
                         normalisation->at<double>(row, angle) = normalisationFactor;
                         break;
                 }
@@ -122,13 +130,16 @@ void rotatedSquareNormalise(cv::Mat* image)
         } else {
             for (auto row=0; row<normalisation->rows; row++) {
                 switch (normalisation->channels()) {
-                        case 4:
+                    case 4:
                         normalisation->at<cv::Vec4d>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
                         break;
-                        case 3:
+                    case 3:
                         normalisation->at<cv::Vec3d>(row, angle) = { 1.0, 1.0, 1.0 };
                         break;
-                        case 1: default:
+                    case 2:
+                        normalisation->at<cv::Vec3d>(row, angle) = { 1.0, 1.0 };
+                        break;
+                    case 1: default:
                         normalisation->at<double>(row, angle) = 1.0;
                         break;
                 }
@@ -157,11 +168,62 @@ void radonTransform(const std::string& inputFilename,
     
     
     /*
+     set up OpenCL (or not)
+     */
+    
+    if (cv::ocl::haveOpenCL()) {
+#ifdef USE_OPENCL
+        cv::ocl::setUseOpenCL(true);
+#else
+        cv::ocl::setUseOpenCL(false);
+#endif
+#ifdef DEBUG
+        std::cout << "OpenCL is available…";
+        if (cv::ocl::useOpenCL()) {
+            std::cout << " using:" << std::endl;
+            std::vector<cv::ocl::PlatformInfo> PlI;
+            cv::ocl::getPlatfomsInfo(PlI);
+            for (auto p=0; p<PlI.size(); p++) {
+                std::cout << " · " << PlI[p].vendor() << " " << PlI[p].version() << " with:" << std::endl;
+                auto OCLdeviceNumber = PlI[p].deviceNumber();
+                for (auto d=0; d<PlI[p].deviceNumber(); d++) {
+                    cv::ocl::Device OCLdevice;
+                    PlI[p].getDevice(OCLdevice, d);
+                    auto OCLtype = OCLdevice.type();
+                    std::cout << "   " << (d + 1) << ". ";
+                    switch (OCLdevice.type()) {
+                        case cv::ocl::Device::TYPE_GPU:
+                            std::cout << "(GPU) ";
+                            break;
+                        case cv::ocl::Device::TYPE_CPU:
+                            std::cout << "(CPU) ";
+                            break;
+                        case cv::ocl::Device::TYPE_ACCELERATOR:
+                            std::cout << "(accelerator) ";
+                            break;
+                        default:
+                            std::cout << "(unknown type) ";
+                            break;
+                    }
+                    std::cout << OCLdevice.name() << std::endl;
+                }
+            }
+        } else {
+            std::cout << " not using" << std::endl;
+        }
+        std::cout << std::endl;
+    } else {
+        std::cout << "OpenCL is not available" << std::endl << std::endl;
+#endif
+    }
+    
+    
+    /*
      read image file
      */
     
 #ifdef DEBUG
-    std::cout << std::endl << "reading input image: “" << inputFilename << "”" << std::endl;
+    std::cout << "reading input image: “" << inputFilename << "”" << std::endl;
 #endif
     
     Matrix* originalLoadedImage = new Matrix;
@@ -209,14 +271,15 @@ void radonTransform(const std::string& inputFilename,
     } else {
         std::cout << "(" << minOriginalPixelValue[0] / 65535.0 << " – " << maxOriginalPixelValue[0] / 65535.0 << ") (harmonised scaling)";
     }
-    std::cout << std::endl;
+    std::cout << std::endl << std::endl;
 #endif
+    
     
     /*
      getting ready
      */
 #ifdef DEBUG
-    std::cout << std::endl << "setting up…";
+    std::cout << "setting up…";
     if (thumbnail) {
         std::cout << " thumbnail";
     }
@@ -296,13 +359,13 @@ void radonTransform(const std::string& inputFilename,
     
     cv::Mat* outputData = new cv::Mat;
     switch (image->channels()) {
-            case 4:
+        case 4:
             outputData->create(resolution, resolution, CV_64FC4);
             break;
-            case 3:
+        case 3:
             outputData->create(resolution, resolution, CV_64FC3);
             break;
-            case 1: default:
+        case 1: default:
             outputData->create(resolution, resolution, CV_64FC1);
             break;
     }

@@ -2,7 +2,7 @@
 # Makefiles for Rado Faletic’s sinogram routines
 # February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 30th November 2017
+# Rado Faletič (rado.faletic@me.com), 5th December 2017
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -25,6 +25,7 @@ LDLIBS := `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --libs` `pkg-config --
 else
 ifeq ($(UNAME), Darwin) # macOS
 
+CXX := clang++
 CXXFLAGS := -std=c++14 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
 CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
 LDFLAGS := `GraphicsMagick++-config --ldflags`
