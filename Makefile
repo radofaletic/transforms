@@ -18,9 +18,10 @@ ifeq ($(UNAME), Linux) # Linux
 RELATIVE_PREFIX := /usr/local
 #RELATIVE_PREFIX := ./libraries
 CXXFLAGS := -std=c++11 -fopenmp -D_GLIBCXX_PARALLEL -O3 -DDEBUG `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cxxflags` -Wl,-rpath,'$(RELATIVE_PREFIX)/lib'
-CPPFLAGS := -I$(RELATIVE_PREFIX)/include `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cppflags`
+CPPFLAGS := -I$(RELATIVE_PREFIX)/include `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cppflags` `pkg-config --cflags-only-I $(RELATIVE_PREFIX)/lib/pkgconfig/opencv.pc`
 LDFLAGS := -L$(RELATIVE_PREFIX)/lib `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --ldflags` `pkg-config --libs-only-L $(RELATIVE_PREFIX)/lib/pkgconfig/opencv.pc`
 LDLIBS := `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --libs` `pkg-config --libs-only-l $(RELATIVE_PREFIX)/lib/pkgconfig/opencv.pc`
+
 
 else
 ifeq ($(UNAME), Darwin) # macOS
