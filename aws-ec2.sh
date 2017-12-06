@@ -32,7 +32,7 @@ tar Jxf GraphicsMagick-1.3.26.tar.xz; cd GraphicsMagick-1.3.26;
 cd ..; rm -rf GraphicsMagick-1.3.26;
 
 
-# OpenCV (this will take a long time to build if you are building the CUDA components!)
+# OpenCV (this will take a long time to build if you are building the CUDA components, maybe an hour or two!)
 wget https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
 tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir aws; cd aws;
 cmake -D CMAKE_BUILD_TYPE=RELEASE -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda ..;

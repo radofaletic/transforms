@@ -3,7 +3,7 @@
  
  Macro directives for use with OpenCV
  
- Rado Faletič (rado.faletic@me.com), 5th December 2017
+ Rado Faletič (rado.faletic@me.com), 6th December 2017
  */
 
 #ifndef _OPENCV_H_

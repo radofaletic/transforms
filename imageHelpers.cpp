@@ -3,7 +3,7 @@
  
  Functions to assist with pre-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 23rd August 2017
+ Rado Faletič (rado.faletic@me.com), 6th December 2017
  */
 
 
@@ -262,7 +262,11 @@ void readImage(Matrix* workingImage,
     delete image;
     
     workingImage->create(tmpImage->rows, tmpImage->cols, tmpImage->type());
+#ifdef USE_CUDA
+    workingImage->upload(*tmpImage);
+#else
     tmpImage->copyTo(*workingImage);
+#endif
     delete tmpImage;
 }
 

@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 5th December 2017
+ Rado Faletič (rado.faletic@me.com), 6th December 2017
  */
 
 
@@ -23,7 +23,9 @@
 #include <opencv2/imgproc.hpp>
 #ifdef USE_CUDA
 #include <opencv2/core/cuda.hpp>
+#include <opencv2/cudaarithm.hpp>
 #include <opencv2/cudaimgproc.hpp>
+#include <opencv2/cudawarping.hpp>
 #endif
 
 #include "imageHelpers.hpp"
@@ -42,14 +44,15 @@ void rayTrace(const Matrix* originalImage,
     Matrix* image = new Matrix;
     image->create(originalImage->rows, originalImage->cols, originalImage->type());
 #ifdef USE_CUDA
-    Matrix* rotationMatrix = new Matrix(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
-    cv::cuda::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+    cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
+    cv::cuda::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
+    delete rotationMatrix;
 #else
     *image = 0.0;
     Matrix* rotationMatrix = new Matrix((cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
     cv::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
-#endif
     delete rotationMatrix;
+#endif
     switch (image->channels()) {
         case 4:
             for (auto row=0; row<image->rows; row++) {
@@ -323,7 +326,9 @@ void radonTransform(const std::string& inputFilename,
 #endif
     Matrix* image = new Matrix;
     image->create(resolution, resolution, originalLoadedImage->type());
-    *image = 0;
+#ifndef USE_CUDA
+    *image = 0.0;
+#endif
     if (sinogram) {
         unsigned int fittedResolution = std::floor(std::sqrt(double(resolution * resolution) / 2.0));
         if ((resolution - fittedResolution) % 2) {
