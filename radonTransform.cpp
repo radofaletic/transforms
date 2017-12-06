@@ -41,30 +41,43 @@ void rayTrace(const Matrix* originalImage,
     const double rotationAngle = double(180 * angle) / double(originalImage->cols);
     Matrix* image = new Matrix;
     image->create(originalImage->rows, originalImage->cols, originalImage->type());
-    *image = 0.0;
 #ifdef USE_CUDA
     Matrix* rotationMatrix = new Matrix(cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0));
+    cv::cuda::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
 #else
+    *image = 0.0;
     Matrix* rotationMatrix = new Matrix((cv::getRotationMatrix2D(cv::Point2d(double(originalImage->cols) / 2.0, double(originalImage->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
+    cv::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
 #endif
-    _OCV::warpAffine(*originalImage, *image, *rotationMatrix, cv::Size2d(image->cols, image->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
     delete rotationMatrix;
     switch (image->channels()) {
         case 4:
             for (auto row=0; row<image->rows; row++) {
-                outputData->at<cv::Vec4d>(row, angle) = _OCV::sum(image->row(row));
+#ifdef USE_CUDA
+                outputData->at<cv::Vec4d>(row, angle) = cv::cuda::sum(image->row(row));
+#else
+                outputData->at<cv::Vec4d>(row, angle) = cv::sum(image->row(row));
+#endif
             }
             break;
         case 3:
             for (auto row=0; row<image->rows; row++) {
                 cv::Vec3d& pixel = outputData->at<cv::Vec3d>(row, angle);
-                cv::Scalar sum = _OCV::sum(image->row(row));
+#ifdef USE_CUDA
+                cv::Scalar sum = cv::cuda::sum(image->row(row));
+#else
+                cv::Scalar sum = cv::sum(image->row(row));
+#endif
                 pixel = { sum[0], sum[1], sum[2] };
             }
             break;
         case 1: default:
             for (auto row=0; row<image->rows; row++) {
-                outputData->at<double>(row, angle) = _OCV::sum(image->row(row))[0];
+#ifdef USE_CUDA
+                outputData->at<double>(row, angle) = cv::cuda::sum(image->row(row))[0];
+#else
+                outputData->at<double>(row, angle) = cv::sum(image->row(row))[0];
+#endif
             }
             break;
     }
@@ -323,14 +336,26 @@ void radonTransform(const std::string& inputFilename,
             Matrix* tmpImage = new Matrix(originalLoadedImage->clone());
             originalLoadedImage->create(fittedResolution, fittedResolution, tmpImage->type());
             if (thumbnailShrink || (fittedResolution < oCols && fittedResolution < oRows)) {
-                _OCV::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_AREA);
+#ifdef USE_CUDA
+                cv::cuda::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_AREA);
+#else
+                cv::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_AREA);
+#endif
             } else {
-                _OCV::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_CUBIC);
+#ifdef USE_CUDA
+                cv::cuda::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_CUBIC);
+#else
+                cv::resize(*tmpImage, *originalLoadedImage, originalLoadedImage->size(), 0, 0, cv::INTER_CUBIC);
+#endif
             }
             delete tmpImage;
         }
         const unsigned int padding = (resolution - fittedResolution) / 2;
-        _OCV::copyMakeBorder(*originalLoadedImage, *image, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#ifdef USE_CUDA
+        cv::cuda::copyMakeBorder(*originalLoadedImage, *image, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#else
+        cv::copyMakeBorder(*originalLoadedImage, *image, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#endif
 #ifdef DEBUG
         std::cout << std::endl;
 #endif
@@ -342,12 +367,20 @@ void radonTransform(const std::string& inputFilename,
 #ifdef DEBUG
             std::cout << " down";
 #endif
-            _OCV::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_AREA);
+#ifdef USE_CUDA
+            cv::cuda::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_AREA);
+#else
+            cv::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_AREA);
+#endif
         } else {
 #ifdef DEBUG
             std::cout << " up";
 #endif
-            _OCV::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_CUBIC);
+#ifdef USE_CUDA
+            cv::cuda::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_CUBIC);
+#else
+            cv::resize(*originalLoadedImage, *image, image->size(), 0, 0, cv::INTER_CUBIC);
+#endif
         }
 #ifdef DEBUG
         std::cout << std::endl;

@@ -15,11 +15,9 @@
 
 #ifdef USE_CUDA
 #include <opencv2/core/cuda.hpp>
-#define _OCV cv::cuda
-using Matrix = _OCV::GpuMat;
+using Matrix = cv::cuda::GpuMat;
 #else
-#define _OCV cv
-using Matrix = _OCV::UMat;
+using Matrix = cv::UMat;
 #endif /* USE_CUDA */
 
 
