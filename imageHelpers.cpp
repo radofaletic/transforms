@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data for loading/saving to files.
  
- Rado Faletič (rado.faletic@me.com), 9th December 2017
+ Rado Faletič (rado.faletic@me.com), 11th December 2017
  */
 
 
@@ -235,16 +235,16 @@ void readImage(cv::Mat* workingImage,
     
     switch (nChannels) {
         case 4:
-            workingImage->create(image->rows(), image->columns(), CV_64FC4);
+            workingImage->create(image->rows(), image->columns(), CV_32FC4);
             break;
         case 3:
-            workingImage->create(image->rows(), image->columns(), CV_64FC3);
+            workingImage->create(image->rows(), image->columns(), CV_32FC3);
             break;
         case 2:
-            workingImage->create(image->rows(), image->columns(), CV_64FC2);
+            workingImage->create(image->rows(), image->columns(), CV_32FC2);
             break;
         default: case 1:
-            workingImage->create(image->rows(), image->columns(), CV_64FC1);
+            workingImage->create(image->rows(), image->columns(), CV_32FC1);
             break;
     }
     
@@ -254,13 +254,13 @@ void readImage(cv::Mat* workingImage,
             const Magick::Color pixelColour(*(rowPixels + column));
             switch (nChannels) {
                 case 4:
-                    workingImage->at<cv::Vec4d>(row, column) = { (double)pixelColour.blueQuantum(), (double)pixelColour.greenQuantum(), (double)pixelColour.redQuantum(), (double)pixelColour.alphaQuantum() };
+                    workingImage->at<cv::Vec4f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum(), (float)pixelColour.alphaQuantum() };
                     break;
                 case 3:
-                    workingImage->at<cv::Vec3d>(row, column) = { (double)pixelColour.blueQuantum(), (double)pixelColour.greenQuantum(), (double)pixelColour.redQuantum() };
+                    workingImage->at<cv::Vec3f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum() };
                     break;
                 default: case 1:
-                    workingImage->at<double>(row, column) = (double)pixelColour.redQuantum();
+                    workingImage->at<float>(row, column) = (float)pixelColour.redQuantum();
                     break;
             }
         }
@@ -294,7 +294,7 @@ void writeImage(cv::Mat* image,
             minPixelValue[channel] = maxPixelValue[channel];
             for (auto row=0; row<((*imageChannel)[channel]).rows; row++) {
                 for (auto column=0; column<((*imageChannel)[channel]).cols; column++) {
-                    double value = ((*imageChannel)[channel]).at<double>(row, column);
+                    double value = ((*imageChannel)[channel]).at<float>(row, column);
                     if (value > 0.0) {
                         minPixelValue[channel] = std::min(minPixelValue[channel], value);
                     }
@@ -309,8 +309,8 @@ void writeImage(cv::Mat* image,
     }
     
     // determine the linear algebra constants for each channel (i.e. outputImage = scale * image + shift)
-    std::valarray<double> scale(1.0, nChannels);
-    std::valarray<double> shift(0.0, nChannels);
+    std::valarray<float> scale(1.0, nChannels);
+    std::valarray<float> shift(0.0, nChannels);
     for (auto channel=0; channel<nChannels; channel++) {
         scale[channel] = (maxPixelValue[channel] != minPixelValue[channel]) ? ((double(maxOriginalPixelValue[channel]) - double(minOriginalPixelValue[channel])) / (maxPixelValue[channel] - minPixelValue[channel])) : 1.0;
         shift[channel] = double(minOriginalPixelValue[channel]) - scale[channel] * minPixelValue[channel];
@@ -344,7 +344,7 @@ void writeImage(cv::Mat* image,
             if (nChannels == 4) {
                 cv::Vec4d& colours = image->at<cv::Vec4d>(y, x);
                 for (auto channel=0; channel<nChannels; channel++) {
-                    double colour = scale[channel] * colours[channel] + shift[channel];
+                    float colour = scale[channel] * colours[channel] + shift[channel];
                     switch (channel) {
                         case 0:
                             pixelColour.blueQuantum(colour);
@@ -363,9 +363,9 @@ void writeImage(cv::Mat* image,
                     }
                 }
             } else if (nChannels == 3) {
-                cv::Vec3d& colours = image->at<cv::Vec3d>(y, x);
+                cv::Vec3f& colours = image->at<cv::Vec3f>(y, x);
                 for (auto channel=0; channel<nChannels; channel++) {
-                    double colour = scale[channel] * colours[channel] + shift[channel];
+                    float colour = scale[channel] * colours[channel] + shift[channel];
                     switch (channel) {
                         case 0:
                             pixelColour.blueQuantum(colour);
@@ -381,7 +381,7 @@ void writeImage(cv::Mat* image,
                     }
                 }
             } else {
-                double colour = scale[0] * image->at<double>(y, x) + shift[0];
+                float colour = scale[0] * image->at<float>(y, x) + shift[0];
                 pixelColour.redQuantum(colour);
                 pixelColour.greenQuantum(colour);
                 pixelColour.blueQuantum(colour);

@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 10th December 2017
+ Rado Faletič (rado.faletic@me.com), 11th December 2017
  */
 
 
@@ -34,7 +34,7 @@
 
 /* ==================================================
  generate radon transform
-================================================== */
+ ================================================== */
 void radonTransform(const std::string& inputFilename,
                     std::string outputFilename,
                     const bool& normalise,
@@ -48,6 +48,7 @@ void radonTransform(const std::string& inputFilename,
     
     const bool forceCUDA = (forceGPU == "CUDA");
     const bool forceOpenCL = (forceGPU == "OpenCL");
+    const bool forceCPU = (forceGPU == "CPU");
     
     
     /* ==================================================
@@ -154,7 +155,7 @@ void radonTransform(const std::string& inputFilename,
                         }
                         break;
                     case cv::ocl::Device::TYPE_GPU: case cv::ocl::Device::TYPE_DGPU: case cv::ocl::Device::TYPE_IGPU:
-                        if (OCLdevice.doubleFPConfig() > 0 || forceOpenCL) {
+                        if (!forceCPU && ((OCLdevice.imageSupport() && OCLdevice.singleFPConfig() > 0 && OCLdevice.image2DMaxHeight() >= oRows && OCLdevice.image2DMaxWidth() >= oCols) || forceOpenCL)) {
                             useOpenCL = true;
 #ifdef DEBUG
                             openclDevices[p].push_back(OCLdevice.name());
@@ -385,14 +386,14 @@ void radonTransform(const std::string& inputFilename,
         if (useCUDA) {
             const double rotationAngle = double(180 * angle) / double(imageCUDA->cols);
             cv::cuda::GpuMat* image = new cv::cuda::GpuMat(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
-            cv::cuda::GpuMat* rotationMatrix = new cv::cuda::GpuMat(cv::getRotationMatrix2D(cv::Point2d(double(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
+            cv::cuda::GpuMat* rotationMatrix = new cv::cuda::GpuMat(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
 #ifdef USE_CUDA
-            cv::cuda::warpAffine(*imageCUDA, *image, *rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
+            cv::cuda::warpAffine(*imageCUDA, *image, *rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
             delete rotationMatrix;
             cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
 #ifdef USE_CUDA
-            cv::cuda::integral(*image, *integralImageGPU, CV_64F);
+            cv::cuda::integral(*image, *integralImageGPU);
 #endif
             delete image;
             integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
@@ -400,22 +401,22 @@ void radonTransform(const std::string& inputFilename,
         } else if (useOpenCL) {
             const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
             cv::UMat* image = new cv::UMat(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
-            cv::UMat* rotationMatrix = new cv::UMat((cv::getRotationMatrix2D(cv::Point2d(double(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
+            cv::UMat* rotationMatrix = new cv::UMat((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
             cv::warpAffine(*imageOpenCL, *image, *rotationMatrix, cv::Size2d(imageOpenCL->cols, imageOpenCL->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
             delete rotationMatrix;
             cv::UMat* integralImageGPU = new cv::UMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
-            cv::integral(*image, *integralImageGPU, CV_64F);
+            cv::integral(*image, *integralImageGPU, CV_32F);
             delete image;
             integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1).getMat(cv::ACCESS_READ));
             //delete integralImageGPU;
         } else {
             const double rotationAngle = double(180 * angle) / double(imageCPU->cols);
             cv::Mat* image = new cv::Mat(imageCPU->rows, imageCPU->cols, imageCPU->type(), 0.0);
-            cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(double(imageCPU->cols) / 2.0, double(imageCPU->rows) / 2.0), rotationAngle, 1.0));
+            cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(float(imageCPU->cols) / 2.0, double(imageCPU->rows) / 2.0), rotationAngle, 1.0));
             cv::warpAffine(*imageCPU, *image, *rotationMatrix, cv::Size2d(imageCPU->cols, imageCPU->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
             delete rotationMatrix;
             cv::Mat* integralImageCPU = new cv::Mat(image->rows + 1, image->cols + 1, image->type(), 0.0);
-            cv::integral(*image, *integralImageCPU, CV_64F);
+            cv::integral(*image, *integralImageCPU, CV_32F);
             delete image;
             integralImage = new cv::Mat(integralImageCPU->col(integralImageCPU->cols - 1));
             delete integralImageCPU;
@@ -423,22 +424,22 @@ void radonTransform(const std::string& inputFilename,
         switch (integralImage->channels()) {
             case 4:
                 for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec4d>(row, angle) = integralImage->at<cv::Vec4d>(row + 1, 0) - integralImage->at<cv::Vec4d>(row, 0);
+                    outputData->at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
                 }
                 break;
             case 3:
                 for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec3d>(row, angle) = integralImage->at<cv::Vec3d>(row + 1, 0) - integralImage->at<cv::Vec3d>(row, 0);
+                    outputData->at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
                 }
                 break;
             case 2:
                 for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec2d>(row, angle) = integralImage->at<cv::Vec2d>(row + 1, 0) - integralImage->at<cv::Vec2d>(row, 0);
+                    outputData->at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
                 }
                 break;
             case 1: default:
                 for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<double>(row, angle) = integralImage->at<double>(row + 1, 0) - integralImage->at<double>(row, 0);
+                    outputData->at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
                 }
                 break;
         }
@@ -471,9 +472,10 @@ void radonTransform(const std::string& inputFilename,
         std::cout << "normalising the data…";
         std::cout.flush();
         // considering each column to represent a projection along the rows of a rotate square, normalise with the proportional length of the intersected segment of the square
-        const double numericFloor = 1000.0 * std::numeric_limits<double>::epsilon();
+        const float numericFloor = 1000.0 * std::numeric_limits<float>::epsilon();
 #ifndef M_PI
-        const double M_PI = 3.14159265358979323846264338327950288;
+        //const double M_PI = 3.14159265358979323846264338327950288;
+        const float M_PI = 3.14159265358979323846;
 #endif
         cv::Mat* normalisation = new cv::Mat(outputData->rows, outputData->cols, outputData->type(), 1.0);
         for (auto angle=0; angle<normalisation->cols; angle++) {
@@ -505,16 +507,16 @@ void radonTransform(const std::string& inputFilename,
                     normalisationFactor = resolution / normalisationFactor;
                     switch (normalisation->channels()) {
                         case 4:
-                            normalisation->at<cv::Vec4d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor, normalisationFactor };
+                            normalisation->at<cv::Vec4f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 3:
-                            normalisation->at<cv::Vec3d>(row, angle) = { normalisationFactor, normalisationFactor, normalisationFactor };
+                            normalisation->at<cv::Vec3f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 2:
-                            normalisation->at<cv::Vec2d>(row, angle) = { normalisationFactor, normalisationFactor };
+                            normalisation->at<cv::Vec2f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 1: default:
-                            normalisation->at<double>(row, angle) = normalisationFactor;
+                            normalisation->at<float>(row, angle) = (float)normalisationFactor;
                             break;
                     }
                 }
@@ -522,16 +524,16 @@ void radonTransform(const std::string& inputFilename,
                 for (auto row=0; row<normalisation->rows; row++) {
                     switch (normalisation->channels()) {
                         case 4:
-                            normalisation->at<cv::Vec4d>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
+                            normalisation->at<cv::Vec4f>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
                             break;
                         case 3:
-                            normalisation->at<cv::Vec3d>(row, angle) = { 1.0, 1.0, 1.0 };
+                            normalisation->at<cv::Vec3f>(row, angle) = { 1.0, 1.0, 1.0 };
                             break;
                         case 2:
-                            normalisation->at<cv::Vec2d>(row, angle) = { 1.0, 1.0 };
+                            normalisation->at<cv::Vec2f>(row, angle) = { 1.0, 1.0 };
                             break;
                         case 1: default:
-                            normalisation->at<double>(row, angle) = 1.0;
+                            normalisation->at<float>(row, angle) = 1.0;
                             break;
                     }
                 }
@@ -559,10 +561,6 @@ void radonTransform(const std::string& inputFilename,
     /* ==================================================
      write image file
      ================================================== */
-#ifdef DEBUG
-    std::cout << std::endl << "writing output image: “" << outputFilename << "”… ";
-    std::cout.flush();
-#endif
     if (!outputFilename.length()) {
         outputFilename = inputFilename;
         std::size_t periodPosition = outputFilename.rfind(".");
@@ -588,6 +586,10 @@ void radonTransform(const std::string& inputFilename,
             outputFilename += ".png";
         }
     }
+#ifdef DEBUG
+    std::cout << std::endl << "writing output image: “" << outputFilename << "”… ";
+    std::cout.flush();
+#endif
     writeImage(outputData, outputFilename, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
     delete outputData;
 #ifdef DEBUG

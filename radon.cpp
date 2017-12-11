@@ -126,6 +126,8 @@ int main(int argc, char* argv[])
                 forceGPU = "CUDA";
             } else if (gpu == "ocl" || gpu == "OCL" || gpu == "opencl" || gpu == "OpenCL" || gpu == "OPENCL") {
                 forceGPU = "OpenCL";
+            } else if (gpu == "cpu" || gpu == "CPU") {
+                forceGPU = "CPU";
             }
         } else {
             std::cout << "Unrecognised option '" << fswitch.var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
