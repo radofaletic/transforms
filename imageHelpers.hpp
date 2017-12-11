@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 28th November 2017
+ Rado Faletič (rado.faletic@me.com), 8th December 2017
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -14,14 +14,9 @@
 #include <valarray>
 
 #include <opencv2/core.hpp>
-#ifdef USE_CUDA
-#include <opencv2/core/cuda.hpp>
-#endif /* USE_CUDA */
-
-#include "opencv.hpp"
 
 
-void readImage(Matrix*,
+void readImage(cv::Mat*,
                const std::string&, // input filename
                std::string&, // image type
                std::valarray<unsigned short int>&, // minima to return

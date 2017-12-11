@@ -1,9 +1,9 @@
 /*
  imageHelpers.cpp
  
- Functions to assist with pre-processing image data.
+ Functions to assist with pre/post-processing image data for loading/saving to files.
  
- Rado Faletič (rado.faletic@me.com), 6th December 2017
+ Rado Faletič (rado.faletic@me.com), 9th December 2017
  */
 
 
@@ -12,13 +12,9 @@
 #include <ctime>
 #include <string>
 #include <valarray>
+#include <vector>
 
 #include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
-#ifdef USE_CUDA
-#include <opencv2/core/cuda.hpp>
-#include <opencv2/cudaimgproc.hpp>
-#endif
 #include <Magick++.h>
 
 #include "imageHelpers.hpp"
@@ -31,7 +27,7 @@
  - find the maximum and minimum values in each colour channel
  - use alpha blending to flatten pixels with alpha transparency
  */
-void readImage(Matrix* workingImage,
+void readImage(cv::Mat* workingImage,
                const std::string& inputFilename,
                std::string& imageType,
                std::valarray<unsigned short int>& min,
@@ -237,37 +233,39 @@ void readImage(Matrix* workingImage,
     }
     image->syncPixels();
     
-    cv::Mat* tmpImage = new cv::Mat;
-    if (nChannels == 4) {
-        tmpImage->create(image->rows(), image->columns(), CV_16UC4);
-    } else if (nChannels == 3) {
-        tmpImage->create(image->rows(), image->columns(), CV_16UC3);
-    } else {
-        tmpImage->create(image->rows(), image->columns(), CV_16UC1);
+    switch (nChannels) {
+        case 4:
+            workingImage->create(image->rows(), image->columns(), CV_64FC4);
+            break;
+        case 3:
+            workingImage->create(image->rows(), image->columns(), CV_64FC3);
+            break;
+        case 2:
+            workingImage->create(image->rows(), image->columns(), CV_64FC2);
+            break;
+        default: case 1:
+            workingImage->create(image->rows(), image->columns(), CV_64FC1);
+            break;
     }
     
     for (auto row=0; row<image->rows(); row++) {
         const Magick::PixelPacket* rowPixels = image->getConstPixels(0, row, image->columns(), 1);
         for (auto column=0; column<image->columns(); column++) {
             const Magick::Color pixelColour(*(rowPixels + column));
-            if (nChannels == 4) {
-                tmpImage->at<cv::Vec4w>(row, column) = { pixelColour.blueQuantum(), pixelColour.greenQuantum(), pixelColour.redQuantum(), pixelColour.alphaQuantum() };
-            } else if (nChannels == 3) {
-                tmpImage->at<cv::Vec3w>(row, column) = { pixelColour.blueQuantum(), pixelColour.greenQuantum(), pixelColour.redQuantum() };
-            } else if (nChannels == 1) {
-                tmpImage->at<unsigned short int>(row, column) = pixelColour.redQuantum();
+            switch (nChannels) {
+                case 4:
+                    workingImage->at<cv::Vec4d>(row, column) = { (double)pixelColour.blueQuantum(), (double)pixelColour.greenQuantum(), (double)pixelColour.redQuantum(), (double)pixelColour.alphaQuantum() };
+                    break;
+                case 3:
+                    workingImage->at<cv::Vec3d>(row, column) = { (double)pixelColour.blueQuantum(), (double)pixelColour.greenQuantum(), (double)pixelColour.redQuantum() };
+                    break;
+                default: case 1:
+                    workingImage->at<double>(row, column) = (double)pixelColour.redQuantum();
+                    break;
             }
         }
     }
     delete image;
-    
-    workingImage->create(tmpImage->rows, tmpImage->cols, tmpImage->type());
-#ifdef USE_CUDA
-    workingImage->upload(*tmpImage);
-#else
-    tmpImage->copyTo(*workingImage);
-#endif
-    delete tmpImage;
 }
 
 

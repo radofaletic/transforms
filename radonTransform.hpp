@@ -3,7 +3,7 @@
  
  Header for the main radonTransform.ccp programme files.
  
- Rado Faletič (rado.faletic@me.com), 23rd August 2017
+ Rado Faletič (rado.faletic@me.com), 11th December 2017
  */
 
 #ifndef _RADON_TRANSFORM_H_
@@ -20,7 +20,8 @@ void radonTransform(const std::string& = "./input.png", // input filename
 					const bool& = true, // use harmonised colour scaling
 					const bool& = false, // produce the full sinogram
 					const bool& = false, // use high-quality option
-                    const bool& = false // create a quick thumbnail
+                    const bool& = false, // create a quick thumbnail
+                    const std::string& = "off" // force the use of OpenCL
 );
 
 

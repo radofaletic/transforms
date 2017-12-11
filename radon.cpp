@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 11th August 2017
+ Rado Faletič (rado.faletic@me.com), 11th December 2017
  */
 
 #include <algorithm>
@@ -11,7 +11,6 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <valarray>
 #include <vector>
 
 #include "radonTransform.hpp"
@@ -73,12 +72,12 @@ int main(int argc, char* argv[])
 {
     std::vector<std::string> inputFilenames = { };
     std::string outputFilename = "";
-    std::string method = "projection";
     bool normalise = true;
     bool harmonisedScaling = true;
     bool sinogram = false;
     bool highQuality = false;
     bool thumbnail = false;
+    std::string forceGPU = "off";
     
     std::vector<args> fswitches = get_args(argc, argv);
     if (fswitches.size() == 0) {
@@ -88,7 +87,8 @@ int main(int argc, char* argv[])
     }
     for (const auto& fswitch : fswitches) {
         if (fswitch.var("help")) {
-            std::cout << "\nby Rado Faletič 2017" << std::endl;
+            std::cout << std::endl;
+            std::cout << "by Rado Faletič 2017" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
             std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
@@ -98,6 +98,7 @@ int main(int argc, char* argv[])
             std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalise”" << std::endl;
             std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--gpu=<cuda|opencl|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
         } else if (fswitch.var("input") || fswitch.var("i")) {
@@ -119,6 +120,13 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
             std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
+        } else if (fswitch.var("gpu") || fswitch.var("GPU")) {
+            std::string gpu = fswitch.val();
+            if (gpu == "cuda" || gpu == "CUDA") {
+                forceGPU = "CUDA";
+            } else if (gpu == "ocl" || gpu == "OCL" || gpu == "opencl" || gpu == "OpenCL" || gpu == "OPENCL") {
+                forceGPU = "OpenCL";
+            }
         } else {
             std::cout << "Unrecognised option '" << fswitch.var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
             throw; return 1;
@@ -133,7 +141,7 @@ int main(int argc, char* argv[])
     }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, sinogram, highQuality, thumbnail);
+            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, sinogram, highQuality, thumbnail, forceGPU);
         }
     }
     
