@@ -8,7 +8,6 @@
 .SUFFIXES: .cpp .o .hpp
 
 # additional available CXXFLAGS include
-#  -DUSE_OPENCL in order to enable the OpenCL features of OpenCV, though tests show this is much slower on a 2010 iMac
 #  -DUSE_CUDA in order to enable the CUDA GPU features of OpenCV (untested)
 
 UNAME := $(shell uname)

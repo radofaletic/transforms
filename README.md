@@ -1,6 +1,6 @@
 # README #
 
-version 0.6
+version 0.7
 
 This program produces a sinogram from any input image.
 
@@ -23,6 +23,7 @@ However, there are several enhancements and caveats to be aware of:
     --sinogram (turns off “normalise”)
     --highquality
     --thumbnail
+    --gpu=<cuda|opencl|off>
 
 ### How to build the program ###
 
@@ -30,9 +31,9 @@ There’s a Makefile in the directory. Simply comment/uncomment the relevant `CX
 
 ### Requirements ###
 
-The GraphicsMagick (http://www.graphicsmagick.org/) library is required (for the Magick++ development tools), which itself depends on many other libraries (libpng, libjpeg, libtiff, giflib, libxml, etc.). Note that many pre-compiled versions of GraphicsMagick will be sub-optimal or unsuitable. You will most likely need to build a custom version of the library, in particular the library build should be configured with the `--with-quantum-depth=16`, `--enable-shared` and `--with-x=no` options.
+The GraphicsMagick (http://www.graphicsmagick.org/) library is required (for the Magick++ development tools), which itself depends on many other libraries (libpng, libjpeg, libtiff, giflib, libxml, etc.). Note that many pre-compiled versions of GraphicsMagick will be sub-optimal or unsuitable. You will most likely need to build a custom version of the library, in particular the library build should be configured with the `--with-quantum-depth=16 --enable-shared --enabled-static --with-x=no` options.
 
-The OpenCV (http://www.opencv.org/) computer vision library is required, which itself may depend on numerous other libraries (libpng, libjpeg, libtiff, etc.).
+The OpenCV (http://www.opencv.org/) computer vision library is required, which itself may depend on numerous other libraries (libpng, libjpeg, libtiff, etc.) depending on the build platform.
 To build on macOS, follow the same instructions as for iOS (https://docs.opencv.org/3.3.1/d5/da3/tutorial_ios_install.html) but with the last line replaced by “`python opencv/platforms/osx/build_framework.py macos`”.
 
 The file `aws-ec2.sh` has a full shell script to prepare and build all relevant libraries on AWS Linux. A special version, `aws-lambda.sh`, is available for building as a AWS Lambda function. There is also a `macos.sh` script to assist with relevant libraries for macOS.
