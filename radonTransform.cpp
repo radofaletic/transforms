@@ -114,7 +114,7 @@ void radonTransform(const std::string& inputFilename,
      set up CUDA
      ================================================== */
 #ifdef USE_CUDA
-    bool useCUDA = true;
+    bool useCUDA = (!forceOpenCL && !forceCPU);
 #ifdef DEBUG
     std::cout << "CUDA is available…" << std::endl;
 #endif
@@ -391,13 +391,49 @@ void radonTransform(const std::string& inputFilename,
             cv::cuda::warpAffine(*imageCUDA, *image, *rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
             delete rotationMatrix;
-            cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
+            if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
+                cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
 #ifdef USE_CUDA
-            cv::cuda::integral(*image, *integralImageGPU);
+                cv::cuda::integral(*image, *integralImageGPU);
 #endif
-            delete image;
-            integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
-            delete integralImageGPU;
+                delete image;
+                integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
+                delete integralImageGPU;
+            } else { // revert to using the slower, and less parallel, cv::cuda::sum method
+                switch (image->channels()) {
+                    case 4:
+                        for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                            outputData->at<cv::Vec4f>(row, angle) = cv::cuda::sum(image->row(row));
+#endif
+                        }
+                        break;
+                    case 3:
+                        for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                            const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                            outputData->at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
+#endif
+                        }
+                        break;
+                    case 2:
+                        for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                            const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                            outputData->at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
+#endif
+                        }
+                        break;
+                    case 1: default:
+                        for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                            outputData->at<float>(row, angle) = (float)cv::cuda::sum(image->row(row));
+#endif
+                        }
+                        break;
+                }
+                delete image;
+            }
         } else if (useOpenCL) {
             const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
             cv::UMat* image = new cv::UMat(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
@@ -421,29 +457,31 @@ void radonTransform(const std::string& inputFilename,
             integralImage = new cv::Mat(integralImageCPU->col(integralImageCPU->cols - 1));
             delete integralImageCPU;
         }
-        switch (integralImage->channels()) {
-            case 4:
-                for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
-                }
-                break;
-            case 3:
-                for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
-                }
-                break;
-            case 2:
-                for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
-                }
-                break;
-            case 1: default:
-                for (auto row=0; row<(integralImage->rows - 1); row++) {
-                    outputData->at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
-                }
-                break;
+        if (!useCUDA) {
+            switch (integralImage->channels()) {
+                case 4:
+                    for (auto row=0; row<(integralImage->rows - 1); row++) {
+                        outputData->at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
+                    }
+                    break;
+                case 3:
+                    for (auto row=0; row<(integralImage->rows - 1); row++) {
+                        outputData->at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
+                    }
+                    break;
+                case 2:
+                    for (auto row=0; row<(integralImage->rows - 1); row++) {
+                        outputData->at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
+                    }
+                    break;
+                case 1: default:
+                    for (auto row=0; row<(integralImage->rows - 1); row++) {
+                        outputData->at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
+                    }
+                    break;
+            }
+            delete integralImage;
         }
-        delete integralImage;
 #ifdef DEBUG
         const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
         if (newPercentage > percentage) {

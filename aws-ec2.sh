@@ -22,7 +22,7 @@ cat .ssh/id_rsa.pub;
 #
 git clone git@bitbucket.org:radofaletic/sinogram.git;
 
-cd ~/sinogram; mkdir libraries; cd libraries;
+mkdir libraries; cd libraries;
 
 
 # GraphicsMagick
