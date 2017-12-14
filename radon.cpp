@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 11th December 2017
+ Rado Faletič (rado.faletic@me.com), 14th December 2017
  */
 
 #include <algorithm>
@@ -98,7 +98,7 @@ int main(int argc, char* argv[])
             std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalise”" << std::endl;
             std::cout << "--highquality" << std::endl << "\tuse the high-quality option (“" << (highQuality ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
-            std::cout << "--gpu=<cuda|opencl|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
+            std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
         } else if (fswitch.var("input") || fswitch.var("i")) {

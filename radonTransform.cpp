@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 11th December 2017
+ Rado Faletič (rado.faletic@me.com), 14th December 2017
  */
 
 
@@ -386,7 +386,7 @@ void radonTransform(const std::string& inputFilename,
         if (useCUDA) {
             const double rotationAngle = double(180 * angle) / double(imageCUDA->cols);
             cv::cuda::GpuMat* image = new cv::cuda::GpuMat(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
-            cv::cuda::GpuMat* rotationMatrix = new cv::cuda::GpuMat(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
+            cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
 #ifdef USE_CUDA
             cv::cuda::warpAffine(*imageCUDA, *image, *rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
@@ -401,7 +401,7 @@ void radonTransform(const std::string& inputFilename,
         } else if (useOpenCL) {
             const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
             cv::UMat* image = new cv::UMat(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
-            cv::UMat* rotationMatrix = new cv::UMat((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
+            cv::Mat* rotationMatrix = new cv::Mat((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)));
             cv::warpAffine(*imageOpenCL, *image, *rotationMatrix, cv::Size2d(imageOpenCL->cols, imageOpenCL->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
             delete rotationMatrix;
             cv::UMat* integralImageGPU = new cv::UMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
