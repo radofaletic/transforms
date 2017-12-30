@@ -427,7 +427,7 @@ void radonTransform(const std::string& inputFilename,
                     case 1: default:
                         for (auto row=0; row<(image->rows - 1); row++) {
 #ifdef USE_CUDA
-                            outputData->at<float>(row, angle) = (float)cv::cuda::sum(image->row(row));
+                            outputData->at<float>(row, angle) = (float)cv::cuda::sum(image->row(row))[0];
 #endif
                         }
                         break;

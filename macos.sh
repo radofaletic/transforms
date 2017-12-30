@@ -28,10 +28,10 @@ tar zxf libpng-1.6.34.tar.gz; cd libpng-1.6.34;
 cd ..; rm -rf libpng-1.6.34;
 
 # LibTIFF
-curl -O ftp://download.osgeo.org/libtiff/tiff-4.0.8.tar.gz;
-tar zxf tiff-4.0.8.tar.gz; cd tiff-4.0.8;
+curl -O http://download.osgeo.org/libtiff/tiff-4.0.9.tar.gz;
+tar zxf tiff-4.0.9.tar.gz; cd tiff-4.0.9;
 ./configure; make; sudo make install;
-cd ..; rm -rf tiff-4.0.8;
+cd ..; rm -rf tiff-4.0.9;
 
 # GIFLIB
 curl -O https://nchc.dl.sourceforge.net/project/giflib/giflib-5.1.4.tar.bz2;
@@ -46,10 +46,10 @@ tar zxf lcms2-2.9.tar.gz; cd lcms2-2.9;
 cd ..; rm -rf lcms2-2.9;
 
 # WebP
-curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-0.6.0.tar.gz
-tar zxf libwebp-0.6.0.tar.gz; cd libwebp-0.6.0;
-./configure; make; sudo make install;
-cd ..; rm -rf libwebp-0.6.0;
+curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-0.6.1.tar.gz;
+tar zxf libwebp-0.6.1.tar.gz; cd libwebp-0.6.1;
+./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder; make; sudo make install;
+cd ..; rm -rf libwebp-0.6.1;
 
 # JasPer
 curl -O http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.14.tar.gz
@@ -59,15 +59,15 @@ cmake -D CMAKE_BUILD_TYPE=Release ..; make; sudo make install;
 cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
-curl -O https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.26/GraphicsMagick-1.3.26.tar.gz;
-tar zxf GraphicsMagick-1.3.26.tar.gz; cd GraphicsMagick-1.3.26;
-./configure --with-quantum-depth=16 --enable-shared --enable-static --with-x=no; make; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.26;
+curl -O https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.27/GraphicsMagick-1.3.27.tar.gz;
+tar zxf GraphicsMagick-1.3.27.tar.gz; cd GraphicsMagick-1.3.27;
+./configure --with-quantum-depth=16 --enable-shared --enable-static; make; sudo make install;
+cd ..; rm -rf GraphicsMagick-1.3.27;
 
 # OpenCV
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
-tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.4.0; mv 3.4.0 opencv-3.4.0.tar.gz;
+tar zxf opencv-3.4.0.tar.gz; cd opencv-3.4.0; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py .;
-sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks; cd ../..; rm -rf opencv-3.3.1;
+sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks; cd ../..; rm -rf opencv-3.4.0;
 
 cd ..;

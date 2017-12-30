@@ -24,18 +24,18 @@ make; make install;
 cd ..; rm -rf xz-5.2.3;
 
 # LibTIFF
-wget ftp://download.osgeo.org/libtiff/tiff-4.0.8.tar.gz;
-tar zxf tiff-4.0.8.tar.gz; cd tiff-4.0.8;
+wget http://download.osgeo.org/libtiff/tiff-4.0.9.tar.gz;
+tar zxf tiff-4.0.9.tar.gz; cd tiff-4.0.9;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --disable-static --prefix=$(PREFIX);
 make; make install;
-cd ..; rm -rf tiff-4.0.8;
+cd ..; rm -rf tiff-4.0.9;
 
 # WebP
-wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-0.6.0.tar.gz;
-tar zxf libwebp-0.6.0.tar.gz; cd libwebp-0.6.0;
-CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --disable-static --prefix=$(PREFIX);
+wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-0.6.1.tar.gz;
+tar zxf libwebp-0.6.1.tar.gz; cd libwebp-0.6.1;
+CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder --disable-static --prefix=$(PREFIX);
 make; make install;
-cd ..; rm -rf libwebp-0.6.0;
+cd ..; rm -rf libwebp-0.6.1;
 
 # JasPer
 wget http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.14.tar.gz;
@@ -47,17 +47,17 @@ make; make install;
 cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
-wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.26/GraphicsMagick-1.3.26.tar.xz;
-tar Jxf GraphicsMagick-1.3.26.tar.xz; cd GraphicsMagick-1.3.26;
+wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.27/GraphicsMagick-1.3.27.tar.xz;
+tar Jxf GraphicsMagick-1.3.27.tar.xz; cd GraphicsMagick-1.3.27;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --prefix=$(PREFIX) --with-quantum-depth=16 --enable-shared --disable-static --with-x=no;
 make; make install;
-cd ..; rm -rf GraphicsMagick-1.3.26;
+cd ..; rm -rf GraphicsMagick-1.3.27;
 
 # OpenCV
-wget https://codeload.github.com/opencv/opencv/tar.gz/3.3.1; mv 3.3.1 opencv-3.3.1.tar.gz;
-tar zxf opencv-3.3.1.tar.gz; cd opencv-3.3.1; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.0; mv 3.4.0 opencv-3.4.0.tar.gz;
+tar zxf opencv-3.4.0.tar.gz; cd opencv-3.4.0; mkdir aws; cd aws;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib cmake -D CMAKE_BUILD_TYPE=RELEASE -D BUILD_opencv_calib3d=OFF -D BUILD_opencv_features2d=OFF -D BUILD_opencv_dnn=OFF -D BUILD_opencv_flann=OFF -D BUILD_opencv_hal=OFF -D BUILD_opencv_highgui=OFF -D BUILD_opencv_imgcodecs=OFF -D BUILD_opencv_ml=OFF -D BUILD_opencv_objdetect=OFF -D BUILD_opencv_photo=OFF -D BUILD_opencv_shape=OFF -D BUILD_opencv_stitching=OFF -D BUILD_opencv_superres=OFF -D BUILD_opencv_ts=OFF -D BUILD_opencv_video=OFF -D BUILD_opencv_videoio=OFF -D BUILD_opencv_videostab=OFF -D BUILD_opencv_viz=OFF -D BUILD_opencv_python=OFF -D BUILD_opencv_python2=OFF -D BUILD_opencv_python3=OFF -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D CMAKE_INSTALL_PREFIX=$(PREFIX) ..;
 make; make install;
-cd ../..; rm -rf opencv-3.3.1;
+cd ../..; rm -rf opencv-3.4.0;
 
 cd ..;
