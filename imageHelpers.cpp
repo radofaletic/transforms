@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data for loading/saving to files.
  
- Rado Faletič (rado.faletic@me.com), 11th December 2017
+ Rado Faletič (rado.faletic@me.com), 23 January 2018
  */
 
 
@@ -27,20 +27,20 @@
  - find the maximum and minimum values in each colour channel
  - use alpha blending to flatten pixels with alpha transparency
  */
-void readImage(cv::Mat* workingImage,
+void readImage(cv::Mat& workingImage,
                const std::string& inputFilename,
                std::string& imageType,
                std::valarray<unsigned short int>& min,
                std::valarray<unsigned short int>& max)
 {
     Magick::InitializeMagick(nullptr);
-    Magick::Image* image = new Magick::Image;
-    image->quiet(false);
-    image->read(inputFilename);
-    imageType = image->magick();
+    Magick::Image image;
+    image.quiet(false);
+    image.read(inputFilename);
+    imageType = image.magick();
     
     // convert to a useable linear colorspace
-    switch (image->colorSpace()) {
+    switch (image.colorSpace()) {
             // convert these to straight RGB
         case Magick::UndefinedColorspace:
         case Magick::OHTAColorspace:
@@ -56,12 +56,12 @@ void readImage(cv::Mat* workingImage,
         case Magick::CineonLogRGBColorspace:
         case Magick::Rec601YCbCrColorspace:
         case Magick::Rec709YCbCrColorspace:
-            image->colorSpace(Magick::RGBColorspace);
+            image.colorSpace(Magick::RGBColorspace);
             break;
             // convert these to grayscale
         case Magick::Rec601LumaColorspace:
         case Magick::Rec709LumaColorspace:
-            image->colorSpace(Magick::GRAYColorspace);
+            image.colorSpace(Magick::GRAYColorspace);
             break;
             // leave these alone
         case Magick::RGBColorspace:
@@ -75,7 +75,7 @@ void readImage(cv::Mat* workingImage,
     // get the number of colour channels and the matte/opacity
     unsigned short int nChannels = 1;
     bool matte = false;
-    switch (image->type()) {
+    switch (image.type()) {
         case Magick::PaletteType:
         case Magick::TrueColorType:
             nChannels = 3;
@@ -103,32 +103,32 @@ void readImage(cv::Mat* workingImage,
         default:
             break;
     }
-    switch (image->orientation()) {
+    switch (image.orientation()) {
         case Magick::TopLeftOrientation:
             break;
         case Magick::TopRightOrientation:
-            image->flop();
+            image.flop();
             break;
         case Magick::BottomRightOrientation:
-            image->flip();
-            image->flop();
+            image.flip();
+            image.flop();
             break;
         case Magick::BottomLeftOrientation:
-            image->flip();
+            image.flip();
             break;
         case Magick::LeftTopOrientation:
-            image->rotate(90);
-            image->flip();
+            image.rotate(90);
+            image.flip();
             break;
         case Magick::RightTopOrientation:
-            image->rotate(90);
+            image.rotate(90);
             break;
         case Magick::RightBottomOrientation:
-            image->rotate(90);
-            image->flop();
+            image.rotate(90);
+            image.flop();
             break;
         case Magick::LeftBottomOrientation:
-            image->rotate(270);
+            image.rotate(270);
             break;
         case Magick::UndefinedOrientation: default:
             break;
@@ -143,7 +143,7 @@ void readImage(cv::Mat* workingImage,
     }
     std::valarray<Magick::Quantum> backgroundColour(Magick::Quantum(0), nChannels);
     if (matte) {
-        Magick::Color magickBackgroundColour = image->backgroundColor();
+        Magick::Color magickBackgroundColour = image.backgroundColor();
         for (auto channel=0; channel<nChannels; channel++) {
             switch (channel) {
                 case 0:
@@ -161,11 +161,11 @@ void readImage(cv::Mat* workingImage,
             }
         }
     }
-    image->modifyImage();
-    const Magick::IndexPacket* imageIndexes = (matte && nChannels == 4) ? image->getConstIndexes() : nullptr;
-    for (auto row=0; row<image->rows(); row++) {
-        Magick::PixelPacket* rowPixels = image->getPixels(0, row, image->columns(), 1);
-        for (auto column=0; column<image->columns(); column++) {
+    image.modifyImage();
+    const Magick::IndexPacket* imageIndexes = (matte && nChannels == 4) ? image.getConstIndexes() : nullptr;
+    for (auto row=0; row<image.rows(); row++) {
+        Magick::PixelPacket* rowPixels = image.getPixels(0, row, image.columns(), 1);
+        for (auto column=0; column<image.columns(); column++) {
             Magick::Color pixelColour(*(rowPixels + column));
             for (auto channel=0; channel<nChannels; channel++) {
                 bool transparent = false;
@@ -186,7 +186,7 @@ void readImage(cv::Mat* workingImage,
                 }
                 if (matte) {
                     // Perform alpha blending: newColor = opacity * backgroundColor + (1 - opacity) * originalColor
-                    const Magick::Quantum opacityInt = (nChannels == 4) ? *(imageIndexes + row * image->columns() + column) : pixelColour.alphaQuantum();
+                    const Magick::Quantum opacityInt = (nChannels == 4) ? *(imageIndexes + row * image.columns() + column) : pixelColour.alphaQuantum();
                     if (opacityInt == TransparentOpacity) {
                         transparent = true;
                     } else {
@@ -231,63 +231,62 @@ void readImage(cv::Mat* workingImage,
             *(rowPixels + column) = pixelColour;
         }
     }
-    image->syncPixels();
+    image.syncPixels();
     
     switch (nChannels) {
         case 4:
-            workingImage->create(image->rows(), image->columns(), CV_32FC4);
+            workingImage.create(image.rows(), image.columns(), CV_32FC4);
             break;
         case 3:
-            workingImage->create(image->rows(), image->columns(), CV_32FC3);
+            workingImage.create(image.rows(), image.columns(), CV_32FC3);
             break;
         case 2:
-            workingImage->create(image->rows(), image->columns(), CV_32FC2);
+            workingImage.create(image.rows(), image.columns(), CV_32FC2);
             break;
         default: case 1:
-            workingImage->create(image->rows(), image->columns(), CV_32FC1);
+            workingImage.create(image.rows(), image.columns(), CV_32FC1);
             break;
     }
     
-    for (auto row=0; row<image->rows(); row++) {
-        const Magick::PixelPacket* rowPixels = image->getConstPixels(0, row, image->columns(), 1);
-        for (auto column=0; column<image->columns(); column++) {
+    for (auto row=0; row<image.rows(); row++) {
+        const Magick::PixelPacket* rowPixels = image.getConstPixels(0, row, image.columns(), 1);
+        for (auto column=0; column<image.columns(); column++) {
             const Magick::Color pixelColour(*(rowPixels + column));
             switch (nChannels) {
                 case 4:
-                    workingImage->at<cv::Vec4f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum(), (float)pixelColour.alphaQuantum() };
+                    workingImage.at<cv::Vec4f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum(), (float)pixelColour.alphaQuantum() };
                     break;
                 case 3:
-                    workingImage->at<cv::Vec3f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum() };
+                    workingImage.at<cv::Vec3f>(row, column) = { (float)pixelColour.blueQuantum(), (float)pixelColour.greenQuantum(), (float)pixelColour.redQuantum() };
                     break;
                 default: case 1:
-                    workingImage->at<float>(row, column) = (float)pixelColour.redQuantum();
+                    workingImage.at<float>(row, column) = (float)pixelColour.redQuantum();
                     break;
             }
         }
     }
-    delete image;
 }
 
 
 /*
  write the image to file using GraphicsMagick (Magick++)
  */
-void writeImage(cv::Mat* image,
+void writeImage(cv::Mat& image,
                 const std::string& outputFilename,
                 const std::valarray<unsigned short int>& minOriginalPixelValue,
                 const std::valarray<unsigned short int>& maxOriginalPixelValue,
                 const bool& harmonisedScaling)
 {
-    unsigned short int nChannels = image->channels();
+    unsigned short int nChannels = image.channels();
     
     // find the min/max values for each channel in the output image
     std::valarray<double> minPixelValue(1.0, nChannels);
     std::valarray<double> maxPixelValue(0.0, nChannels);
     std::vector<cv::Mat>* imageChannel = new std::vector<cv::Mat>(nChannels);
     for (auto channel=0; channel<imageChannel->size(); channel++) {
-        ((*imageChannel)[channel]).create(image->rows, image->cols, image->type());
+        ((*imageChannel)[channel]).create(image.rows, image.cols, image.type());
     }
-    cv::split(*image, *imageChannel);
+    cv::split(image, *imageChannel);
     for (auto channel=0; channel<nChannels; channel++) {
         cv::minMaxLoc((*imageChannel)[channel], &(minPixelValue[channel]), &(maxPixelValue[channel]));
         if (minOriginalPixelValue[channel] > 0 && minPixelValue[channel] == 0.0) {
@@ -318,31 +317,31 @@ void writeImage(cv::Mat* image,
     
     // set up the GraphicsMagick output image, for writing to file
     Magick::InitializeMagick(nullptr);
-    Magick::Image* outputImage = new Magick::Image(Magick::Geometry(image->cols, image->rows), "black");
+    Magick::Image outputImage(Magick::Geometry(image.cols, image.rows), "black");
     switch (nChannels) {
         case 4:
-            outputImage->colorSpace(Magick::CMYKColorspace);
-            outputImage->type(Magick::ColorSeparationType);
+            outputImage.colorSpace(Magick::CMYKColorspace);
+            outputImage.type(Magick::ColorSeparationType);
             break;
         case 3:
-            outputImage->colorSpace(Magick::RGBColorspace);
-            outputImage->type(Magick::TrueColorType);
+            outputImage.colorSpace(Magick::RGBColorspace);
+            outputImage.type(Magick::TrueColorType);
             break;
         case 1: default:
-            outputImage->colorSpace(Magick::GRAYColorspace);
-            outputImage->type(Magick::GrayscaleMatteType);
+            outputImage.colorSpace(Magick::GRAYColorspace);
+            outputImage.type(Magick::GrayscaleMatteType);
             break;
     }
-    outputImage->quality(100);
-    outputImage->modifyImage();
+    outputImage.quality(100);
+    outputImage.modifyImage();
     
     // put the output data into the output image
-    for (auto y=0; y<image->rows; y++) {
-        Magick::PixelPacket* outputRowPixelCache = outputImage->getPixels(0, y, outputImage->columns(), 1);
-        for (auto x=0; x<image->cols; x++) {
+    for (auto y=0; y<image.rows; y++) {
+        Magick::PixelPacket* outputRowPixelCache = outputImage.getPixels(0, y, outputImage.columns(), 1);
+        for (auto x=0; x<image.cols; x++) {
             Magick::Color pixelColour("black");
             if (nChannels == 4) {
-                cv::Vec4d& colours = image->at<cv::Vec4d>(y, x);
+                cv::Vec4d& colours = image.at<cv::Vec4d>(y, x);
                 for (auto channel=0; channel<nChannels; channel++) {
                     float colour = scale[channel] * colours[channel] + shift[channel];
                     switch (channel) {
@@ -363,7 +362,7 @@ void writeImage(cv::Mat* image,
                     }
                 }
             } else if (nChannels == 3) {
-                cv::Vec3f& colours = image->at<cv::Vec3f>(y, x);
+                cv::Vec3f& colours = image.at<cv::Vec3f>(y, x);
                 for (auto channel=0; channel<nChannels; channel++) {
                     float colour = scale[channel] * colours[channel] + shift[channel];
                     switch (channel) {
@@ -381,7 +380,7 @@ void writeImage(cv::Mat* image,
                     }
                 }
             } else {
-                float colour = scale[0] * image->at<float>(y, x) + shift[0];
+                float colour = scale[0] * image.at<float>(y, x) + shift[0];
                 pixelColour.redQuantum(colour);
                 pixelColour.greenQuantum(colour);
                 pixelColour.blueQuantum(colour);
@@ -389,7 +388,7 @@ void writeImage(cv::Mat* image,
             *(outputRowPixelCache + x) = pixelColour;
         }
     }
-    outputImage->syncPixels();
+    outputImage.syncPixels();
     
     // add meta-data
     std::time_t theTime = std::time(nullptr);
@@ -416,19 +415,17 @@ void writeImage(cv::Mat* image,
     std::string copyrightYearString = yearNow;
     copyrightYearString = "© " + copyrightYearString;
     
-    outputImage->attribute("Software", std::string("TransForm:radon"));
-    outputImage->attribute("EXIF:Software", std::string("TransForm:radon"));
-    outputImage->attribute("EXIF:ImageWidth", std::to_string(outputImage->columns()));
-    outputImage->attribute("EXIF:ImageLength", std::to_string(outputImage->rows()));
-    outputImage->attribute("EXIF:Orientaton", std::string("0"));
-    outputImage->attribute("EXIF:DateTime", timeNow);
-    outputImage->attribute("EXIF:OffsetTime", timeOffset);
-    outputImage->attribute("EXIF:DateTimeOriginal", timeNow);
-    outputImage->attribute("EXIF:OffsetTimeOriginal", timeOffset);
-    outputImage->attribute("EXIF:Copyright", copyrightYearString);
+    outputImage.attribute("Software", std::string("TransForm:radon"));
+    outputImage.attribute("EXIF:Software", std::string("TransForm:radon"));
+    outputImage.attribute("EXIF:ImageWidth", std::to_string(outputImage.columns()));
+    outputImage.attribute("EXIF:ImageLength", std::to_string(outputImage.rows()));
+    outputImage.attribute("EXIF:Orientaton", std::string("0"));
+    outputImage.attribute("EXIF:DateTime", timeNow);
+    outputImage.attribute("EXIF:OffsetTime", timeOffset);
+    outputImage.attribute("EXIF:DateTimeOriginal", timeNow);
+    outputImage.attribute("EXIF:OffsetTimeOriginal", timeOffset);
+    outputImage.attribute("EXIF:Copyright", copyrightYearString);
     
     // write the image to file
-    outputImage->write(outputFilename);
-    
-    delete outputImage;
+    outputImage.write(outputFilename);
 }

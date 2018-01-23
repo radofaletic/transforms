@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 8th December 2017
+ Rado Faletič (rado.faletic@me.com), 23 January 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -16,14 +16,14 @@
 #include <opencv2/core.hpp>
 
 
-void readImage(cv::Mat*,
+void readImage(cv::Mat&,
                const std::string&, // input filename
                std::string&, // image type
                std::valarray<unsigned short int>&, // minima to return
                std::valarray<unsigned short int>& // maxima to return
 );
 
-void writeImage(cv::Mat*,
+void writeImage(cv::Mat&,
                 const std::string&, // output filename
                 const std::valarray<unsigned short int>&, // scaling minima
                 const std::valarray<unsigned short int>&, // scaling maxima

@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 14th December 2017
+ Rado Faletič (rado.faletic@me.com), 23 January 2018
  */
 
 
@@ -65,7 +65,7 @@ void radonTransform(const std::string& inputFilename,
     std::valarray<unsigned short int> maxOriginalPixelValue((unsigned short int)0, 1);
     
     cv::Mat* loadedImage = new cv::Mat;
-    readImage(loadedImage, inputFilename, imageFiletype, minOriginalPixelValue, maxOriginalPixelValue);
+    readImage(*loadedImage, inputFilename, imageFiletype, minOriginalPixelValue, maxOriginalPixelValue);
     
     if (loadedImage->empty()) {
 #ifdef DEBUG
@@ -271,34 +271,31 @@ void radonTransform(const std::string& inputFilename,
         if (oCols != oRows || thumbnail || fittedResolution != resolution) {
             if (useCUDA) {
 #ifdef USE_CUDA
-                cv::cuda::GpuMat* tmpImage = new cv::cuda::GpuMat(loadedImageCUDA->clone());
-                loadedImageCUDA->create(fittedResolution, fittedResolution, tmpImage->type());
+                cv::cuda::GpuMat tmpImage(loadedImageCUDA->clone());
+                loadedImageCUDA->create(fittedResolution, fittedResolution, tmpImage.type());
                 if (thumbnailShrink || (fittedResolution < oCols && fittedResolution < oRows)) {
-                    cv::cuda::resize(*tmpImage, *loadedImageCUDA, loadedImageCUDA->size(), 0, 0, cv::INTER_AREA);
+                    cv::cuda::resize(tmpImage, *loadedImageCUDA, loadedImageCUDA->size(), 0, 0, cv::INTER_AREA);
                 } else {
-                    cv::cuda::resize(*tmpImage, *loadedImageCUDA, loadedImageCUDA->size(), 0, 0, cv::INTER_CUBIC);
+                    cv::cuda::resize(tmpImage, *loadedImageCUDA, loadedImageCUDA->size(), 0, 0, cv::INTER_CUBIC);
                 }
-                delete tmpImage;
 #endif
             } else if (useOpenCL) {
-                cv::UMat* tmpImage = new cv::UMat(loadedImageOpenCL->clone());
-                loadedImageOpenCL->create(fittedResolution, fittedResolution, tmpImage->type());
+                cv::UMat tmpImage(loadedImageOpenCL->clone());
+                loadedImageOpenCL->create(fittedResolution, fittedResolution, tmpImage.type());
                 if (thumbnailShrink || (fittedResolution < oCols && fittedResolution < oRows)) {
-                    cv::resize(*tmpImage, *loadedImageOpenCL, loadedImageOpenCL->size(), 0, 0, cv::INTER_AREA);
+                    cv::resize(tmpImage, *loadedImageOpenCL, loadedImageOpenCL->size(), 0, 0, cv::INTER_AREA);
                 } else {
-                    cv::resize(*tmpImage, *loadedImageOpenCL, loadedImageOpenCL->size(), 0, 0, cv::INTER_CUBIC);
+                    cv::resize(tmpImage, *loadedImageOpenCL, loadedImageOpenCL->size(), 0, 0, cv::INTER_CUBIC);
                 }
-                delete tmpImage;
             } else {
-                cv::Mat* tmpImage = new cv::Mat(loadedImageCPU->clone());
-                loadedImageCPU->create(fittedResolution, fittedResolution, tmpImage->type());
+                cv::Mat tmpImage(loadedImageCPU->clone());
+                loadedImageCPU->create(fittedResolution, fittedResolution, tmpImage.type());
                 *loadedImageOpenCL = 0.0;
                 if (thumbnailShrink || (fittedResolution < oCols && fittedResolution < oRows)) {
-                    cv::resize(*tmpImage, *loadedImageCPU, loadedImageCPU->size(), 0, 0, cv::INTER_AREA);
+                    cv::resize(tmpImage, *loadedImageCPU, loadedImageCPU->size(), 0, 0, cv::INTER_AREA);
                 } else {
-                    cv::resize(*tmpImage, *loadedImageCPU, loadedImageCPU->size(), 0, 0, cv::INTER_CUBIC);
+                    cv::resize(tmpImage, *loadedImageCPU, loadedImageCPU->size(), 0, 0, cv::INTER_CUBIC);
                 }
-                delete tmpImage;
             }
         }
         const unsigned int padding = (resolution - fittedResolution) / 2;
@@ -367,7 +364,7 @@ void radonTransform(const std::string& inputFilename,
     /* ==================================================
      generate the sinogram values, angle-by-angle and row-by-row
      ================================================== */
-    cv::Mat* outputData = new cv::Mat(resolution, resolution, oType, 0.0);
+    cv::Mat outputData(resolution, resolution, oType, 0.0);
 #ifdef DEBUG
     std::cout << std::endl << "performing ray tracing";
     std::cout << std::endl;
@@ -380,124 +377,120 @@ void radonTransform(const std::string& inputFilename,
     std::cout.flush();
     unsigned short int percentage = 0;
 #endif
-    for (auto angle=0; angle<resolution; angle++) {
-        // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
-        cv::Mat* integralImage;
-        if (useCUDA) {
-            const double rotationAngle = double(180 * angle) / double(imageCUDA->cols);
-            cv::cuda::GpuMat* image = new cv::cuda::GpuMat(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
-            cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
+    cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
+        for (auto angle=range.start; angle<range.end; angle++) {
+            // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
+            cv::Mat* integralImage;
+            if (useCUDA) {
+                const double rotationAngle = double(180 * angle) / double(imageCUDA->cols);
+                cv::cuda::GpuMat* image = new cv::cuda::GpuMat(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
+                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
 #ifdef USE_CUDA
-            cv::cuda::warpAffine(*imageCUDA, *image, *rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
+                cv::cuda::warpAffine(*imageCUDA, *image, rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
-            delete rotationMatrix;
-            if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
-                cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
+                if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
+                    cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
 #ifdef USE_CUDA
-                cv::cuda::integral(*image, *integralImageGPU);
+                    cv::cuda::integral(*image, *integralImageGPU);
 #endif
-                delete image;
-                integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
-                delete integralImageGPU;
-            } else { // revert to using the slower, and less parallel, cv::cuda::sum method
-                switch (image->channels()) {
+                    delete image;
+                    integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
+                    delete integralImageGPU;
+                } else { // revert to using the slower, and less parallel, cv::cuda::sum method
+                    switch (image->channels()) {
+                        case 4:
+                            for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                                outputData.at<cv::Vec4f>(row, angle) = cv::cuda::sum(image->row(row));
+#endif
+                            }
+                            break;
+                        case 3:
+                            for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                                const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                                outputData.at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
+#endif
+                            }
+                            break;
+                        case 2:
+                            for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                                const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                                outputData.at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
+#endif
+                            }
+                            break;
+                        case 1: default:
+                            for (auto row=0; row<(image->rows - 1); row++) {
+#ifdef USE_CUDA
+                                outputData.at<float>(row, angle) = (float)cv::cuda::sum(image->row(row))[0];
+#endif
+                            }
+                            break;
+                    }
+                    delete image;
+                }
+            } else if (useOpenCL) {
+                const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
+                cv::UMat image(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
+                cv::Mat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)));
+                cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(imageOpenCL->cols, imageOpenCL->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                cv::UMat* integralImageGPU = new cv::UMat(image.rows + 1, image.cols + 1, image.type(), 0.0);
+                cv::integral(image, *integralImageGPU, CV_32F);
+                integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1).getMat(cv::ACCESS_READ));
+                //delete integralImageGPU;
+            } else {
+                const double rotationAngle = double(180 * angle) / double(imageCPU->cols);
+                cv::Mat image(imageCPU->rows, imageCPU->cols, imageCPU->type(), 0.0);
+                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(imageCPU->cols) / 2.0, double(imageCPU->rows) / 2.0), rotationAngle, 1.0));
+                cv::warpAffine(*imageCPU, image, rotationMatrix, cv::Size2d(imageCPU->cols, imageCPU->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                cv::Mat integralImageCPU(image.rows + 1, image.cols + 1, image.type(), 0.0);
+                cv::integral(image, integralImageCPU, CV_32F);
+                integralImage = new cv::Mat(integralImageCPU.col(integralImageCPU.cols - 1));
+            }
+            if (!useCUDA) {
+                switch (integralImage->channels()) {
                     case 4:
-                        for (auto row=0; row<(image->rows - 1); row++) {
-#ifdef USE_CUDA
-                            outputData->at<cv::Vec4f>(row, angle) = cv::cuda::sum(image->row(row));
-#endif
+                        for (auto row=0; row<(integralImage->rows - 1); row++) {
+                            outputData.at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
                         }
                         break;
                     case 3:
-                        for (auto row=0; row<(image->rows - 1); row++) {
-#ifdef USE_CUDA
-                            const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
-                            outputData->at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
-#endif
+                        for (auto row=0; row<(integralImage->rows - 1); row++) {
+                            outputData.at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
                         }
                         break;
                     case 2:
-                        for (auto row=0; row<(image->rows - 1); row++) {
-#ifdef USE_CUDA
-                            const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
-                            outputData->at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
-#endif
+                        for (auto row=0; row<(integralImage->rows - 1); row++) {
+                            outputData.at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
                         }
                         break;
                     case 1: default:
-                        for (auto row=0; row<(image->rows - 1); row++) {
-#ifdef USE_CUDA
-                            outputData->at<float>(row, angle) = (float)cv::cuda::sum(image->row(row))[0];
-#endif
+                        for (auto row=0; row<(integralImage->rows - 1); row++) {
+                            outputData.at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
                         }
                         break;
                 }
-                delete image;
+                delete integralImage;
             }
-        } else if (useOpenCL) {
-            const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
-            cv::UMat* image = new cv::UMat(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
-            cv::Mat* rotationMatrix = new cv::Mat((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)));
-            cv::warpAffine(*imageOpenCL, *image, *rotationMatrix, cv::Size2d(imageOpenCL->cols, imageOpenCL->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
-            delete rotationMatrix;
-            cv::UMat* integralImageGPU = new cv::UMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
-            cv::integral(*image, *integralImageGPU, CV_32F);
-            delete image;
-            integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1).getMat(cv::ACCESS_READ));
-            //delete integralImageGPU;
-        } else {
-            const double rotationAngle = double(180 * angle) / double(imageCPU->cols);
-            cv::Mat* image = new cv::Mat(imageCPU->rows, imageCPU->cols, imageCPU->type(), 0.0);
-            cv::Mat* rotationMatrix = new cv::Mat(cv::getRotationMatrix2D(cv::Point2d(float(imageCPU->cols) / 2.0, double(imageCPU->rows) / 2.0), rotationAngle, 1.0));
-            cv::warpAffine(*imageCPU, *image, *rotationMatrix, cv::Size2d(imageCPU->cols, imageCPU->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
-            delete rotationMatrix;
-            cv::Mat* integralImageCPU = new cv::Mat(image->rows + 1, image->cols + 1, image->type(), 0.0);
-            cv::integral(*image, *integralImageCPU, CV_32F);
-            delete image;
-            integralImage = new cv::Mat(integralImageCPU->col(integralImageCPU->cols - 1));
-            delete integralImageCPU;
-        }
-        if (!useCUDA) {
-            switch (integralImage->channels()) {
-                case 4:
-                    for (auto row=0; row<(integralImage->rows - 1); row++) {
-                        outputData->at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
-                    }
-                    break;
-                case 3:
-                    for (auto row=0; row<(integralImage->rows - 1); row++) {
-                        outputData->at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
-                    }
-                    break;
-                case 2:
-                    for (auto row=0; row<(integralImage->rows - 1); row++) {
-                        outputData->at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
-                    }
-                    break;
-                case 1: default:
-                    for (auto row=0; row<(integralImage->rows - 1); row++) {
-                        outputData->at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
-                    }
-                    break;
-            }
-            delete integralImage;
-        }
 #ifdef DEBUG
-        const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
-        if (newPercentage > percentage) {
-            percentage = newPercentage;
-            std::cout << "\b\b\b\b";
-            if (newPercentage < 100) {
-                std::cout << " ";
-                if (newPercentage < 10) {
+            const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
+            if (newPercentage > percentage) {
+                percentage = newPercentage;
+                std::cout << "\b\b\b\b";
+                if (newPercentage < 100) {
                     std::cout << " ";
+                    if (newPercentage < 10) {
+                        std::cout << " ";
+                    }
                 }
+                std::cout << newPercentage << "%";
+                std::cout.flush();
             }
-            std::cout << newPercentage << "%";
-            std::cout.flush();
-        }
 #endif
-    }
+        }
+    });
 #ifdef DEBUG
     std::cout << "\b\b\b\b100%… done" << std::endl;
 #endif
@@ -515,13 +508,13 @@ void radonTransform(const std::string& inputFilename,
         //const double M_PI = 3.14159265358979323846264338327950288;
         const float M_PI = 3.14159265358979323846;
 #endif
-        cv::Mat* normalisation = new cv::Mat(outputData->rows, outputData->cols, outputData->type(), 1.0);
-        for (auto angle=0; angle<normalisation->cols; angle++) {
-            const double rotationAngle = double(180 * angle) / double(normalisation->cols);
+        cv::Mat normalisation(outputData.rows, outputData.cols, outputData.type(), 1.0);
+        for (auto angle=0; angle<normalisation.cols; angle++) {
+            const double rotationAngle = double(180 * angle) / double(normalisation.cols);
             if (std::fmod(rotationAngle, 90.0) > numericFloor) {
-                for (auto row=0; row<normalisation->rows; row++) {
+                for (auto row=0; row<normalisation.rows; row++) {
                     const double rotationAngleRadians = std::fmod(rotationAngle, 90.0) * M_PI / 180.0; // the calculations are the same for every 90°
-                    const double resolution = normalisation->rows;
+                    const double resolution = normalisation.rows;
                     const double sinAngle = std::sin(rotationAngleRadians);
                     const double cosAngle = std::cos(rotationAngleRadians);
                     const double tanAngle = std::tan(rotationAngleRadians);
@@ -543,44 +536,42 @@ void radonTransform(const std::string& inputFilename,
                         normalisationFactor -= (rowD - right2) * tanAngle;
                     }
                     normalisationFactor = resolution / normalisationFactor;
-                    switch (normalisation->channels()) {
+                    switch (normalisation.channels()) {
                         case 4:
-                            normalisation->at<cv::Vec4f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
+                            normalisation.at<cv::Vec4f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 3:
-                            normalisation->at<cv::Vec3f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
+                            normalisation.at<cv::Vec3f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 2:
-                            normalisation->at<cv::Vec2f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor };
+                            normalisation.at<cv::Vec2f>(row, angle) = { (float)normalisationFactor, (float)normalisationFactor };
                             break;
                         case 1: default:
-                            normalisation->at<float>(row, angle) = (float)normalisationFactor;
+                            normalisation.at<float>(row, angle) = (float)normalisationFactor;
                             break;
                     }
                 }
             } else {
-                for (auto row=0; row<normalisation->rows; row++) {
-                    switch (normalisation->channels()) {
+                for (auto row=0; row<normalisation.rows; row++) {
+                    switch (normalisation.channels()) {
                         case 4:
-                            normalisation->at<cv::Vec4f>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
+                            normalisation.at<cv::Vec4f>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
                             break;
                         case 3:
-                            normalisation->at<cv::Vec3f>(row, angle) = { 1.0, 1.0, 1.0 };
+                            normalisation.at<cv::Vec3f>(row, angle) = { 1.0, 1.0, 1.0 };
                             break;
                         case 2:
-                            normalisation->at<cv::Vec2f>(row, angle) = { 1.0, 1.0 };
+                            normalisation.at<cv::Vec2f>(row, angle) = { 1.0, 1.0 };
                             break;
                         case 1: default:
-                            normalisation->at<float>(row, angle) = 1.0;
+                            normalisation.at<float>(row, angle) = 1.0;
                             break;
                     }
                 }
             }
         }
-        cv::Mat* originalImage = new cv::Mat(outputData->clone());
-        cv::multiply(*originalImage, *normalisation, *outputData);
-        delete originalImage;
-        delete normalisation;
+        cv::Mat originalImage(outputData.clone());
+        cv::multiply(originalImage, normalisation, outputData);
         std::cout << " done" << std::endl;
     }
     
@@ -588,11 +579,10 @@ void radonTransform(const std::string& inputFilename,
     /* ==================================================
      resize output image back to original dimensions
      ================================================== */
-    if (outputData->cols != oCols || outputData->rows != oRows) {
-        cv::Mat* tmpImage = new cv::Mat(outputData->clone());
-        outputData->create(oRows, oCols, tmpImage->type());
-        cv::resize(*tmpImage, *outputData, outputData->size(), 0, 0, cv::INTER_AREA);
-        delete tmpImage;
+    if (outputData.cols != oCols || outputData.rows != oRows) {
+        cv::Mat tmpImage(outputData.clone());
+        outputData.create(oRows, oCols, tmpImage.type());
+        cv::resize(tmpImage, outputData, outputData.size(), 0, 0, cv::INTER_AREA);
     }
     
     
@@ -618,7 +608,7 @@ void radonTransform(const std::string& inputFilename,
         }
         if (imageFiletype == "TIF" || imageFiletype == "TIFF" || imageFiletype == "BIGTIFF") {
             outputFilename += ".tiff";
-        } else if (outputData->channels() == 4 || imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
+        } else if (outputData.channels() == 4 || imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
             outputFilename += ".jpg";
         } else  {
             outputFilename += ".png";
@@ -629,7 +619,6 @@ void radonTransform(const std::string& inputFilename,
     std::cout.flush();
 #endif
     writeImage(outputData, outputFilename, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
-    delete outputData;
 #ifdef DEBUG
     std::cout << "done" << std::endl << std::endl;
 #endif
