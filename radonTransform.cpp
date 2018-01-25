@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 23 January 2018
+ Rado Faletič (rado.faletic@me.com), 25 January 2018
  */
 
 
@@ -377,120 +377,201 @@ void radonTransform(const std::string& inputFilename,
     std::cout.flush();
     unsigned short int percentage = 0;
 #endif
-    cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
-        for (auto angle=range.start; angle<range.end; angle++) {
-            // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
-            cv::Mat* integralImage;
-            if (useCUDA) {
+    
+    
+    if (useCUDA) { // CUDA processing
+        cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
+            for (auto angle=range.start; angle<range.end; angle++) {
+                // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(imageCUDA->cols);
-                cv::cuda::GpuMat* image = new cv::cuda::GpuMat(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
+                cv::cuda::GpuMat image(imageCUDA->rows, imageCUDA->cols, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(imageCUDA->cols) / 2.0, double(imageCUDA->rows) / 2.0), rotationAngle, 1.0));
 #ifdef USE_CUDA
-                cv::cuda::warpAffine(*imageCUDA, *image, rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
+                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(imageCUDA->cols, imageCUDA->rows), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
                 if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
-                    cv::cuda::GpuMat* integralImageGPU = new cv::cuda::GpuMat(image->rows + 1, image->cols + 1, image->type(), 0.0);
+                    cv::cuda::GpuMat integralImageGPU(image.rows + 1, image.cols + 1, image.type(), 0.0);
 #ifdef USE_CUDA
-                    cv::cuda::integral(*image, *integralImageGPU);
+                    cv::cuda::integral(image, integralImageGPU);
 #endif
-                    delete image;
-                    integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1));
-                    delete integralImageGPU;
-                } else { // revert to using the slower, and less parallel, cv::cuda::sum method
-                    switch (image->channels()) {
+                    cv::Mat integralImage(integralImageGPU.col(integralImageGPU.cols - 1));
+                    switch (integralImage.channels()) {
                         case 4:
-                            for (auto row=0; row<(image->rows - 1); row++) {
+                            for (auto row=0; row<(integralImage.rows - 1); row++) {
+                                outputData.at<cv::Vec4f>(row, angle) = integralImage.at<cv::Vec4f>(row + 1, 0) - integralImage.at<cv::Vec4f>(row, 0);
+                            }
+                            break;
+                        case 3:
+                            for (auto row=0; row<(integralImage.rows - 1); row++) {
+                                outputData.at<cv::Vec3f>(row, angle) = integralImage.at<cv::Vec3f>(row + 1, 0) - integralImage.at<cv::Vec3f>(row, 0);
+                            }
+                            break;
+                        case 2:
+                            for (auto row=0; row<(integralImage.rows - 1); row++) {
+                                outputData.at<cv::Vec2f>(row, angle) = integralImage.at<cv::Vec2f>(row + 1, 0) - integralImage.at<cv::Vec2f>(row, 0);
+                            }
+                            break;
+                        case 1: default:
+                            for (auto row=0; row<(integralImage.rows - 1); row++) {
+                                outputData.at<float>(row, angle) = integralImage.at<float>(row + 1, 0) - integralImage.at<float>(row, 0);
+                            }
+                            break;
+                    }
+                } else { // revert to using the slower, and less parallel, cv::cuda::sum method
+                    switch (image.channels()) {
+                        case 4:
+                            for (auto row=0; row<(image.rows - 1); row++) {
 #ifdef USE_CUDA
-                                outputData.at<cv::Vec4f>(row, angle) = cv::cuda::sum(image->row(row));
+                                outputData.at<cv::Vec4f>(row, angle) = cv::cuda::sum(image.row(row));
 #endif
                             }
                             break;
                         case 3:
-                            for (auto row=0; row<(image->rows - 1); row++) {
+                            for (auto row=0; row<(image.rows - 1); row++) {
 #ifdef USE_CUDA
-                                const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                                const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
                                 outputData.at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
 #endif
                             }
                             break;
                         case 2:
-                            for (auto row=0; row<(image->rows - 1); row++) {
+                            for (auto row=0; row<(image.rows - 1); row++) {
 #ifdef USE_CUDA
-                                const cv::Vec4f theSum = cv::cuda::sum(image->row(row));
+                                const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
                                 outputData.at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
 #endif
                             }
                             break;
                         case 1: default:
-                            for (auto row=0; row<(image->rows - 1); row++) {
+                            for (auto row=0; row<(image.rows - 1); row++) {
 #ifdef USE_CUDA
-                                outputData.at<float>(row, angle) = (float)cv::cuda::sum(image->row(row))[0];
+                                outputData.at<float>(row, angle) = (float)cv::cuda::sum(image.row(row))[0];
 #endif
                             }
                             break;
                     }
-                    delete image;
                 }
-            } else if (useOpenCL) {
+#ifdef DEBUG
+                const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
+                if (newPercentage > percentage) {
+                    percentage = newPercentage;
+                    std::cout << "\b\b\b\b";
+                    if (newPercentage < 100) {
+                        std::cout << " ";
+                        if (newPercentage < 10) {
+                            std::cout << " ";
+                        }
+                    }
+                    std::cout << newPercentage << "%";
+                    std::cout.flush();
+                }
+#endif
+            }
+        });
+        delete imageCUDA;
+    } else if (useOpenCL) { // OpenCL processing
+        cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
+            for (auto angle=range.start; angle<range.end; angle++) {
+                // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(imageOpenCL->cols);
                 cv::UMat image(imageOpenCL->rows, imageOpenCL->cols, imageOpenCL->type(), 0.0);
                 cv::Mat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(float(imageOpenCL->cols) / 2.0, double(imageOpenCL->rows) / 2.0), rotationAngle, 1.0)));
                 cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(imageOpenCL->cols, imageOpenCL->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
-                cv::UMat* integralImageGPU = new cv::UMat(image.rows + 1, image.cols + 1, image.type(), 0.0);
-                cv::integral(image, *integralImageGPU, CV_32F);
-                integralImage = new cv::Mat(integralImageGPU->col(integralImageGPU->cols - 1).getMat(cv::ACCESS_READ));
-                //delete integralImageGPU;
-            } else {
+                cv::UMat integralImageGPU(image.rows + 1, image.cols + 1, image.type(), 0.0);
+                cv::integral(image, integralImageGPU, CV_32F);
+                cv::Mat integralImage(integralImageGPU.col(integralImageGPU.cols - 1).getMat(cv::ACCESS_READ));
+                switch (integralImage.channels()) {
+                    case 4:
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec4f>(row, angle) = integralImage.at<cv::Vec4f>(row + 1, 0) - integralImage.at<cv::Vec4f>(row, 0);
+                        }
+                        break;
+                    case 3:
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec3f>(row, angle) = integralImage.at<cv::Vec3f>(row + 1, 0) - integralImage.at<cv::Vec3f>(row, 0);
+                        }
+                        break;
+                    case 2:
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec2f>(row, angle) = integralImage.at<cv::Vec2f>(row + 1, 0) - integralImage.at<cv::Vec2f>(row, 0);
+                        }
+                        break;
+                    case 1: default:
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<float>(row, angle) = integralImage.at<float>(row + 1, 0) - integralImage.at<float>(row, 0);
+                        }
+                        break;
+                }
+#ifdef DEBUG
+                const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
+                if (newPercentage > percentage) {
+                    percentage = newPercentage;
+                    std::cout << "\b\b\b\b";
+                    if (newPercentage < 100) {
+                        std::cout << " ";
+                        if (newPercentage < 10) {
+                            std::cout << " ";
+                        }
+                    }
+                    std::cout << newPercentage << "%";
+                    std::cout.flush();
+                }
+#endif
+            }
+        });
+        delete imageOpenCL;
+    } else { // CPU processing
+        cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
+            for (auto angle=range.start; angle<range.end; angle++) {
+                // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(imageCPU->cols);
                 cv::Mat image(imageCPU->rows, imageCPU->cols, imageCPU->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(imageCPU->cols) / 2.0, double(imageCPU->rows) / 2.0), rotationAngle, 1.0));
                 cv::warpAffine(*imageCPU, image, rotationMatrix, cv::Size2d(imageCPU->cols, imageCPU->rows), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
                 cv::Mat integralImageCPU(image.rows + 1, image.cols + 1, image.type(), 0.0);
                 cv::integral(image, integralImageCPU, CV_32F);
-                integralImage = new cv::Mat(integralImageCPU.col(integralImageCPU.cols - 1));
-            }
-            if (!useCUDA) {
-                switch (integralImage->channels()) {
+                cv::Mat integralImage(integralImageCPU.col(integralImageCPU.cols - 1));
+                switch (integralImage.channels()) {
                     case 4:
-                        for (auto row=0; row<(integralImage->rows - 1); row++) {
-                            outputData.at<cv::Vec4f>(row, angle) = integralImage->at<cv::Vec4f>(row + 1, 0) - integralImage->at<cv::Vec4f>(row, 0);
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec4f>(row, angle) = integralImage.at<cv::Vec4f>(row + 1, 0) - integralImage.at<cv::Vec4f>(row, 0);
                         }
                         break;
                     case 3:
-                        for (auto row=0; row<(integralImage->rows - 1); row++) {
-                            outputData.at<cv::Vec3f>(row, angle) = integralImage->at<cv::Vec3f>(row + 1, 0) - integralImage->at<cv::Vec3f>(row, 0);
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec3f>(row, angle) = integralImage.at<cv::Vec3f>(row + 1, 0) - integralImage.at<cv::Vec3f>(row, 0);
                         }
                         break;
                     case 2:
-                        for (auto row=0; row<(integralImage->rows - 1); row++) {
-                            outputData.at<cv::Vec2f>(row, angle) = integralImage->at<cv::Vec2f>(row + 1, 0) - integralImage->at<cv::Vec2f>(row, 0);
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<cv::Vec2f>(row, angle) = integralImage.at<cv::Vec2f>(row + 1, 0) - integralImage.at<cv::Vec2f>(row, 0);
                         }
                         break;
                     case 1: default:
-                        for (auto row=0; row<(integralImage->rows - 1); row++) {
-                            outputData.at<float>(row, angle) = integralImage->at<float>(row + 1, 0) - integralImage->at<float>(row, 0);
+                        for (auto row=0; row<(integralImage.rows - 1); row++) {
+                            outputData.at<float>(row, angle) = integralImage.at<float>(row + 1, 0) - integralImage.at<float>(row, 0);
                         }
                         break;
                 }
-                delete integralImage;
-            }
 #ifdef DEBUG
-            const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
-            if (newPercentage > percentage) {
-                percentage = newPercentage;
-                std::cout << "\b\b\b\b";
-                if (newPercentage < 100) {
-                    std::cout << " ";
-                    if (newPercentage < 10) {
+                const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
+                if (newPercentage > percentage) {
+                    percentage = newPercentage;
+                    std::cout << "\b\b\b\b";
+                    if (newPercentage < 100) {
                         std::cout << " ";
+                        if (newPercentage < 10) {
+                            std::cout << " ";
+                        }
                     }
+                    std::cout << newPercentage << "%";
+                    std::cout.flush();
                 }
-                std::cout << newPercentage << "%";
-                std::cout.flush();
-            }
 #endif
-        }
-    });
+            }
+        });
+        delete imageCPU;
+    }
 #ifdef DEBUG
     std::cout << "\b\b\b\b100%… done" << std::endl;
 #endif
