@@ -3,7 +3,7 @@
  
  A programme to create a radon transform from an image file, via rotating the input image and adding pixel values across each row
  
- Rado Faletič (rado.faletic@me.com), 25 January 2018
+ Rado Faletič (rado.faletic@me.com), 26th January 2018
  */
 
 
@@ -15,7 +15,8 @@
 #include <valarray>
 #include <vector>
 #ifdef DEBUG
-#include <thread>
+#include <chrono>
+#include <ctime>
 #endif
 
 #include <opencv2/core.hpp>
@@ -200,7 +201,7 @@ void radonTransform(const std::string& inputFilename,
     } else {
         cv::ocl::setUseOpenCL(false);
 #ifdef DEBUG
-        std::cout << "Utilising " << std::thread::hardware_concurrency() << " CPU core" << (std::thread::hardware_concurrency() == 1 ? "" : "s") << std::endl;
+        std::cout << "Utilising CPU(s)" << std::endl;
 #endif
     }
 #ifdef DEBUG
@@ -378,7 +379,7 @@ void radonTransform(const std::string& inputFilename,
     unsigned short int percentage = 0;
 #endif
     
-    
+    auto startTime = std::chrono::system_clock::now();
     if (useCUDA) { // CUDA processing
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
@@ -573,7 +574,54 @@ void radonTransform(const std::string& inputFilename,
         delete imageCPU;
     }
 #ifdef DEBUG
-    std::cout << "\b\b\b\b100%… done" << std::endl;
+    auto endTime = std::chrono::system_clock::now();
+    std::cout << "\b\b\b\b100%… done" << std::endl << std::endl;
+    std::cout << "time to compute Radon Transform: ";
+    std::chrono::duration<float> elapsedTime = endTime - startTime;
+    auto elapsedHours = std::chrono::duration_cast<std::chrono::hours>(elapsedTime).count();
+    if (elapsedHours < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedHours << ":";
+    auto elapsedMinutes = std::chrono::duration_cast<std::chrono::minutes>(elapsedTime).count() % 60;
+    if (elapsedMinutes < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedMinutes << ":";
+    auto elapsedSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count() % 60;
+    if (elapsedSeconds < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedSeconds << ".";
+    if (elapsedSeconds < 1) {
+        auto elapsedMicroseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsedTime).count() % 1000000;
+        if (elapsedMicroseconds < 100000) {
+            std::cout << "0";
+            if (elapsedMicroseconds < 10000) {
+                std::cout << "0";
+                if (elapsedMicroseconds < 1000) {
+                    std::cout << "0";
+                    if (elapsedMicroseconds < 100) {
+                        std::cout << "0";
+                        if (elapsedMicroseconds < 10) {
+                            std::cout << "0";
+                        }
+                    }
+                }
+            }
+        }
+        std::cout << elapsedMicroseconds;
+    } else {
+        auto elapsedMilliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count() % 1000;
+        if (elapsedMilliseconds < 100) {
+            std::cout << "0";
+            if (elapsedMilliseconds < 10) {
+                std::cout << "0";
+            }
+        }
+        std::cout << elapsedMilliseconds;
+    }
+    std::cout << std::endl << std::endl;
 #endif
     
     
