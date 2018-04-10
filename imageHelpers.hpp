@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 23 January 2018
+ Rado Faletič (rado.faletic@me.com), 10th April 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -15,6 +15,13 @@
 
 #include <opencv2/core.hpp>
 
+
+enum class computeType { unknown, CPU, OpenCL, CUDA };
+
+
+const computeType determineComputeType(const computeType& = computeType::unknown, // force a particular compute type
+                                       const unsigned int& = 0 // max row/column size of image to check
+);
 
 void readImage(cv::Mat&,
                const std::string&, // input filename
@@ -29,6 +36,20 @@ void writeImage(cv::Mat&,
                 const std::valarray<unsigned short int>&, // scaling maxima
                 const bool& = true // use harmonised colour scaling
 );
+
+void squarize(cv::OutputArray&,
+              const unsigned int&, // new size to constrain
+              const unsigned int& = 0); // padding size to *add* to the new image resolution
+
+cv::Mat rotationNormalizationMatrix(const unsigned int&, // rows
+                                    const unsigned int&, // cols
+                                    const int&); // type
+
+void rowShift(cv::OutputArray&,
+              const double& = 0.5, // proportion of rows to shift from the top of the image to the end
+              const bool& = false); // whether to flip the shifted rows or not
+
+void gaussianRowSqueeze(cv::OutputArray&);
 
 
 #endif /* _IMAGE_HELPERS_H_ */

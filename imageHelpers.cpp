@@ -1,23 +1,129 @@
 /*
  imageHelpers.cpp
  
- Functions to assist with pre/post-processing image data for loading/saving to files.
+ Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 23 January 2018
+ Rado Faletič (rado.faletic@me.com), 5th April 2018
  */
 
 
 #include <algorithm>
+#include <cassert>
+#include <cmath>
 #include <cstring>
 #include <ctime>
+#include <iostream>
+#include <limits>
 #include <string>
 #include <valarray>
 #include <vector>
 
 #include <opencv2/core.hpp>
+#include <opencv2/core/ocl.hpp>
+#include <opencv2/core/cuda.hpp>
+#include <opencv2/imgproc.hpp>
+#ifdef USE_CUDA
+#include <opencv2/cudaimgproc.hpp>
+#endif
 #include <Magick++.h>
 
 #include "imageHelpers.hpp"
+
+
+
+
+
+/*
+ either set or determine the compute type, and return the value
+ */
+const computeType determineComputeType(const computeType& setComputeType, const unsigned int& resolution)
+{
+    computeType theComputeType = computeType::CPU;
+    
+    if (cv::cuda::getCudaEnabledDeviceCount() > 0 && (setComputeType == computeType::unknown || setComputeType == computeType::CUDA)) {
+        theComputeType = computeType::CUDA;
+#ifdef DEBUG
+        std::cout << "Using CUDA." << std::endl;
+#endif
+    } else if (cv::ocl::haveOpenCL() && (setComputeType == computeType::unknown || setComputeType == computeType::OpenCL)) {
+#ifdef DEBUG
+        std::cout << "OpenCL is available…";
+        std::vector<std::string> openclPlatforms;
+        std::vector< std::vector<std::string> > openclDevices;
+#endif
+        std::vector<cv::ocl::PlatformInfo> PlI;
+        cv::ocl::getPlatfomsInfo(PlI);
+        for (auto p=0; p<PlI.size(); p++) {
+#ifdef DEBUG
+            openclPlatforms.push_back(PlI[p].vendor() + " " + PlI[p].version());
+            openclDevices.push_back( { } );
+#endif
+            auto OCLdeviceNumber = PlI[p].deviceNumber();
+            for (auto d=0; d<PlI[p].deviceNumber(); d++) {
+                cv::ocl::Device OCLdevice;
+                PlI[p].getDevice(OCLdevice, d);
+                auto OCLtype = OCLdevice.type();
+                switch (OCLdevice.type()) {
+                    case cv::ocl::Device::TYPE_CPU: case cv::ocl::Device::TYPE_ACCELERATOR:
+                        if (setComputeType == computeType::OpenCL) {
+                            theComputeType = computeType::OpenCL;
+#ifdef DEBUG
+                            openclDevices[p].push_back(OCLdevice.name());
+#endif
+                        }
+                        break;
+                    case cv::ocl::Device::TYPE_GPU: case cv::ocl::Device::TYPE_DGPU: case cv::ocl::Device::TYPE_IGPU:
+                        if (setComputeType != computeType::CPU && ((OCLdevice.imageSupport() && OCLdevice.singleFPConfig() > 0 && OCLdevice.image2DMaxHeight() >= resolution && OCLdevice.image2DMaxWidth() >= resolution) || setComputeType == computeType::OpenCL)) {
+                            theComputeType = computeType::OpenCL;
+#ifdef DEBUG
+                            openclDevices[p].push_back(OCLdevice.name());
+#endif
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+#ifdef DEBUG
+        if (theComputeType == computeType::OpenCL) {
+            std::cout << " using:" << std::endl;
+            for (auto p=0; p<openclPlatforms.size(); p++) {
+                std::cout << " · " << openclPlatforms[p] << std::endl;
+                for (auto d=0; d<openclDevices[p].size(); d++) {
+                    std::cout << "   - " << openclDevices[p][d] << std::endl;
+                }
+            }
+        } else {
+            if (openclPlatforms.size()) {
+                std::cout << std::endl;
+                for (auto p=0; p<openclPlatforms.size(); p++) {
+                    std::cout << " · " << openclPlatforms[p] << std::endl;
+                }
+                std::cout << "… but none of these platforms are suitable." << std::endl;
+            } else {
+                std::cout << " but there are no platforms… this is wierd." << std::endl;
+            }
+        }
+#endif
+    }
+    if (theComputeType == computeType::OpenCL) {
+        cv::ocl::setUseOpenCL(true);
+    } else {
+        cv::ocl::setUseOpenCL(false);
+    }
+#ifdef DEBUG
+    if (theComputeType == computeType::CPU) {
+        std::cout << "Utilising CPU(s)." << std::endl;
+    }
+    std::cout << std::endl;
+#endif
+    
+    return theComputeType;
+}
+
+
+
 
 
 /*
@@ -33,6 +139,11 @@ void readImage(cv::Mat& workingImage,
                std::valarray<unsigned short int>& min,
                std::valarray<unsigned short int>& max)
 {
+#ifdef DEBUG
+    std::cout << std::endl;
+    std::cout << "reading input image: “" << inputFilename << "”" << std::endl;
+#endif
+    
     Magick::InitializeMagick(nullptr);
     Magick::Image image;
     image.quiet(false);
@@ -265,11 +376,27 @@ void readImage(cv::Mat& workingImage,
             }
         }
     }
+    
+    if (workingImage.empty()) {
+#ifdef DEBUG
+        std::cout << " *error*" << std::endl;
+#endif
+        std::cerr << "could not read the file “" << inputFilename << "”\a" << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
 }
+
+
+
 
 
 /*
  write the image to file using GraphicsMagick (Magick++)
+ - find the maxima and minima in each channel
+ - determine the scaling and shifting values in order to recalibrate to OriginalPixelValue values
+ - convert the cv::Mat pixel values to Magick::Image pixel values
+ - set relevant metadata
+ - write the image
  */
 void writeImage(cv::Mat& image,
                 const std::string& outputFilename,
@@ -277,7 +404,11 @@ void writeImage(cv::Mat& image,
                 const std::valarray<unsigned short int>& maxOriginalPixelValue,
                 const bool& harmonisedScaling)
 {
-    unsigned short int nChannels = image.channels();
+#ifdef DEBUG
+    std::cout << std::endl << "writing output image: “" << outputFilename << "”… ";
+    std::cout.flush();
+#endif
+    const unsigned short int nChannels = image.channels();
     
     // find the min/max values for each channel in the output image
     std::valarray<double> minPixelValue(1.0, nChannels);
@@ -428,4 +559,286 @@ void writeImage(cv::Mat& image,
     
     // write the image to file
     outputImage.write(outputFilename);
+    
+#ifdef DEBUG
+    std::cout << "done" << std::endl << std::endl;
+#endif
+}
+
+
+
+
+
+/*
+ reshapes an image into a perfect square
+ */
+void squarize(cv::OutputArray& image,
+              const unsigned int& newSize,
+              const unsigned int& padding)
+{
+    assert(!image.empty() && newSize);
+    
+    if (image.kind() == cv::_OutputArray::CUDA_GPU_MAT) {
+        cv::cuda::GpuMat originalImage = image.getGpuMat();
+        if (newSize != originalImage.rows || newSize != originalImage.cols) {
+#ifdef DEBUG
+            std::cout << "resizing";
+#endif
+            cv::cuda::GpuMat tmpImage(originalImage.clone());
+            image.create(newSize, newSize, originalImage.type());
+            originalImage = image.getGpuMat();
+            if (newSize < std::max(tmpImage.rows, tmpImage.cols)) {
+#ifdef DEBUG
+                std::cout << " down to " << newSize << "×" << newSize;
+#endif
+#ifdef USE_CUDA
+                cv::cuda::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_AREA);
+#endif
+            } else {
+#ifdef DEBUG
+                std::cout << " up to " << newSize << "×" << newSize;
+#endif
+#ifdef USE_CUDA
+                cv::cuda::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_CUBIC);
+#endif
+            }
+#ifdef DEBUG
+            std::cout << std::endl;
+#endif
+            if (padding) {
+#ifdef DEBUG
+                std::cout << "padding " << padding << "+" << padding << "+" << padding << "+" << padding;
+#endif
+                originalImage = image.getGpuMat();
+                cv::cuda::GpuMat tmpImage(originalImage.clone());
+                image.create(originalImage.rows + padding + padding, originalImage.cols + padding + padding, originalImage.type());
+                originalImage = image.getGpuMat();
+#ifdef USE_CUDA
+                cv::cuda::copyMakeBorder(tmpImage, originalImage, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#endif
+#ifdef DEBUG
+                std::cout << std::endl;
+#endif
+            }
+        }
+    } else if (image.kind() == cv::_OutputArray::UMAT) {
+        cv::UMat originalImage = image.getUMat();
+        if (newSize != originalImage.rows || newSize != originalImage.cols) {
+#ifdef DEBUG
+            std::cout << "resizing";
+#endif
+            cv::UMat tmpImage(originalImage.clone());
+            image.create(newSize, newSize, originalImage.type());
+            originalImage = image.getUMat();
+            if (newSize < std::max(tmpImage.rows, tmpImage.cols)) {
+#ifdef DEBUG
+                std::cout << " down to " << newSize << "×" << newSize;
+#endif
+                cv::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_AREA);
+            } else {
+#ifdef DEBUG
+                std::cout << " up to " << newSize << "×" << newSize;
+#endif
+                cv::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_CUBIC);
+            }
+#ifdef DEBUG
+            std::cout << std::endl;
+#endif
+        }
+        if (padding) {
+#ifdef DEBUG
+            std::cout << "padding " << padding << "+" << padding << "+" << padding << "+" << padding;
+#endif
+            originalImage = image.getUMat();
+            cv::UMat tmpImage(originalImage.clone());
+            image.create(originalImage.rows + padding + padding, originalImage.cols + padding + padding, originalImage.type());
+            originalImage = image.getUMat();
+            cv::copyMakeBorder(tmpImage, originalImage, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#ifdef DEBUG
+            std::cout << std::endl;
+#endif
+        }
+    } else {
+        cv::Mat originalImage = image.getMat();
+        if (newSize != originalImage.rows || newSize != originalImage.cols) {
+#ifdef DEBUG
+            std::cout << "resizing";
+#endif
+            cv::Mat tmpImage(originalImage.clone());
+            image.create(newSize, newSize, originalImage.type());
+            originalImage = image.getMat();
+            if (newSize < std::max(tmpImage.rows, tmpImage.cols)) {
+#ifdef DEBUG
+                std::cout << " down to " << newSize << "×" << newSize;
+#endif
+                cv::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_AREA);
+            } else {
+#ifdef DEBUG
+                std::cout << " up to " << newSize << "×" << newSize;
+#endif
+                cv::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_CUBIC);
+#ifdef DEBUG
+                std::cout << std::endl;
+#endif
+            }
+        }
+        if (padding) {
+#ifdef DEBUG
+            std::cout << "padding " << padding << "+" << padding << "+" << padding << "+" << padding;
+#endif
+            originalImage = image.getMat();
+            cv::Mat tmpImage(originalImage.clone());
+            image.create(originalImage.rows + padding + padding, originalImage.cols + padding + padding, originalImage.type());
+            originalImage = image.getMat();
+            cv::copyMakeBorder(tmpImage, originalImage, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
+#ifdef DEBUG
+            std::cout << std::endl;
+#endif
+        }
+    }
+}
+
+
+
+
+
+/*
+ creates a matrix to use as a mask, to account for rotation cutting
+ */
+cv::Mat rotationNormalizationMatrix(const unsigned int& rows,
+                                    const unsigned int& cols,
+                                    const int& type)
+{
+    const double numericFloor = 1000.0 * std::numeric_limits<float>::epsilon();
+    cv::Mat normalization(rows, cols, type, 1.0);
+    for (auto angle=0; angle<normalization.cols; angle++) {
+        const double rotationAngle = double(180 * angle) / double(normalization.cols);
+        if (std::fmod(rotationAngle, 90.0) > numericFloor) {
+            for (auto row=0; row<normalization.rows; row++) {
+                const double rotationAngleRadians = std::fmod(rotationAngle, 90.0) * CV_PI / 180.0; // the calculations are the same for every 90°
+                const double yResolution = normalization.rows;
+                const double sinAngle = std::sin(rotationAngleRadians);
+                const double cosAngle = std::cos(rotationAngleRadians);
+                const double tanAngle = std::tan(rotationAngleRadians);
+                const double overhang = 0.5 * yResolution * (sinAngle + cosAngle - 1.0);
+                const double right1 = overhang / cosAngle;
+                const double left2 = yResolution - right1;
+                const double left1 = overhang / sinAngle;
+                const double right2 = yResolution - left1;
+                const double rowD = row;
+                double normalizationFactor = yResolution;
+                if (rowD < left1) {
+                    normalizationFactor -= (left1 - rowD) * tanAngle;
+                } else if (rowD > left2) {
+                    normalizationFactor -= (rowD - left2) / tanAngle;
+                }
+                if (rowD < right1) {
+                    normalizationFactor -= (right1 - rowD) / tanAngle;
+                } else if (rowD > right2) {
+                    normalizationFactor -= (rowD - right2) * tanAngle;
+                }
+                normalizationFactor = yResolution / normalizationFactor;
+                switch (normalization.channels()) {
+                    case 4:
+                        normalization.at<cv::Vec4f>(row, angle) = { (float)normalizationFactor, (float)normalizationFactor, (float)normalizationFactor, (float)normalizationFactor };
+                        break;
+                    case 3:
+                        normalization.at<cv::Vec3f>(row, angle) = { (float)normalizationFactor, (float)normalizationFactor, (float)normalizationFactor };
+                        break;
+                    case 2:
+                        normalization.at<cv::Vec2f>(row, angle) = { (float)normalizationFactor, (float)normalizationFactor };
+                        break;
+                    case 1: default:
+                        normalization.at<float>(row, angle) = (float)normalizationFactor;
+                        break;
+                }
+            }
+        } else {
+            for (auto row=0; row<normalization.rows; row++) {
+                switch (normalization.channels()) {
+                    case 4:
+                        normalization.at<cv::Vec4f>(row, angle) = { 1.0, 1.0, 1.0, 1.0 };
+                        break;
+                    case 3:
+                        normalization.at<cv::Vec3f>(row, angle) = { 1.0, 1.0, 1.0 };
+                        break;
+                    case 2:
+                        normalization.at<cv::Vec2f>(row, angle) = { 1.0, 1.0 };
+                        break;
+                    case 1: default:
+                        normalization.at<float>(row, angle) = 1.0;
+                        break;
+                }
+            }
+        }
+    }
+    return normalization;
+}
+
+
+
+
+
+/*
+ take the first proportion of rows and shift them to the end of the image, and optionally flip them horizontally
+ */
+void rowShift(cv::OutputArray& image,
+              const double& proportion,
+              const bool& flip)
+{
+    cv::Mat outputImage = image.getMat();
+    cv::Mat inputImage(outputImage.clone());
+    const unsigned int slice = std::ceil(proportion * inputImage.rows);
+    for (auto y=0; y<inputImage.rows; y++) {
+        auto shifter = y + slice;
+        if (shifter >= outputImage.rows) {
+            cv::Mat row = inputImage.row(y);
+            if (flip) {
+                cv::flip(row, inputImage.row(y), 1);
+            }
+            shifter = shifter % outputImage.rows;
+            inputImage.row(y).copyTo(outputImage.row(shifter));
+        } else {
+            inputImage.row(y).copyTo(outputImage.row(shifter));
+        }
+    }
+}
+
+
+
+
+
+/*
+ By considering each quarter of the image’s rows, squeeze the row by an amount according to the Gaussian of the position from the quarter row.
+ This function can be used to recify the skewing that is present in OpenCV’s FastHoughTransform function.
+ */
+void gaussianRowSqueeze(cv::OutputArray& image)
+{
+    cv::Mat outputImage = image.getMat();
+    
+    const unsigned int yQuarter = std::ceil(double(outputImage.rows) / 4.0);
+    const unsigned int yHalf = std::ceil(double(outputImage.rows) / 2.0);
+    const unsigned int yThreeQuarters = std::ceil(double(outputImage.rows) * 3.0 / 4.0);
+    const double yScaleFactor = (-0.71828182845904523536) / double(yQuarter);
+    for (auto y=0; y<outputImage.rows; y++) {
+        unsigned int yDistance = 0;
+        if (0 < y && y < yQuarter) {
+            yDistance = y;
+        } else if (yQuarter <= y && y < yHalf) {
+            yDistance = yHalf - y;
+        } else if (yHalf < y && y < yThreeQuarters) {
+            yDistance = y - yHalf;
+        } else if (yThreeQuarters <= y && y < outputImage.rows - 1) {
+            yDistance = outputImage.rows - 1 - y;
+        }
+        if (yDistance) {
+            const double xScale = std::log(yScaleFactor * yDistance + 2.71828182845904523536);
+            const unsigned int newCols = xScale * outputImage.cols;
+            const unsigned int newPadding = std::floor(double(outputImage.cols - newCols) / 2.0);
+            cv::Mat tmpRow(1, newCols, outputImage.type());
+            cv::resize(outputImage.row(y), tmpRow, tmpRow.size(), 0, 0, cv::INTER_AREA);
+            outputImage.row(y) = 0.0;
+            cv::copyMakeBorder(tmpRow, outputImage.row(y), 0, 0, newPadding, outputImage.cols - newCols - newPadding, cv::BORDER_CONSTANT, 0.0);
+        }
+    }
 }

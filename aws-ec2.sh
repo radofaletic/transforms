@@ -26,17 +26,17 @@ mkdir libraries; cd libraries;
 
 
 # GraphicsMagick
-wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.27/GraphicsMagick-1.3.27.tar.xz;
-tar Jxf GraphicsMagick-1.3.27.tar.xz; cd GraphicsMagick-1.3.27;
+wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
+tar Jxf GraphicsMagick-1.3.28.tar.xz; cd GraphicsMagick-1.3.28;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static --with-x=no; make; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.27;
+cd ..; rm -rf GraphicsMagick-1.3.28;
 
 
 # OpenCV (this will take a long time to build if you are building the CUDA components, maybe an hour or two!)
-wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.0; mv 3.4.0 opencv-3.4.0.tar.gz;
-tar zxf opencv-3.4.0.tar.gz; cd opencv-3.4.0; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.1; mv 3.4.1 opencv-3.4.1.tar.gz;
+tar zxf opencv-3.4.1.tar.gz; cd opencv-3.4.1; mkdir aws; cd aws;
 cmake -D CMAKE_BUILD_TYPE=RELEASE -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda ..;
 make; sudo make install;
-cd ../..; rm -rf opencv-3.4.0;
+cd ../..; rm -rf opencv-3.4.1;
 
 cd ..;

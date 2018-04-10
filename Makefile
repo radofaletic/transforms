@@ -1,8 +1,7 @@
 
 # Makefiles for Rado Faletic’s sinogram routines
-# February 2017
 #
-# Rado Faletič (rado.faletic@me.com), 11th December 2017
+# Rado Faletič (rado.faletic@me.com), 10th April 2018
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -35,15 +34,17 @@ endif
 
 endif
 
-OBJS = imageHelpers.o radonTransform.o
+OBJS = imageHelpers.o transforms.o
 
 default: radon
+
+hough: $(OBJS)
 
 radon: $(OBJS)
 
 imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
 
-radonTransform.o: imageHelpers.hpp radonTransform.hpp radonTransform.cpp
+transforms.o: imageHelpers.hpp transforms.hpp transforms.cpp
 
 clean:
 	/bin/rm -f *.o radon
