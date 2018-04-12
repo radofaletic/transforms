@@ -21,7 +21,6 @@ However, there are several enhancements and caveats to be aware of:
     --normalise=<on|off>
     --harmonisedScaling=<on|off>
     --sinogram (turns off “normalise”)
-    --highquality
     --thumbnail
     --gpu=<cuda|opencl|off>
 

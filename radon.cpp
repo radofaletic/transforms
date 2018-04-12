@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 10th April 2018
+ Rado Faletič (rado.faletic@me.com), 12th April 2018
  */
 
 #include <algorithm>
@@ -32,7 +32,6 @@ public:
 std::vector<args> get_args(const int& argc, char* argv[])
 {
     std::vector<args> output;
-    
     for (auto i=0; i<argc - 1; i++) {
         std::string istring(argv[i+1]);
         if (istring.substr(0,2) == std::string("--")) {
@@ -72,9 +71,9 @@ int main(int argc, char* argv[])
 {
     std::vector<std::string> inputFilenames = { };
     std::string outputFilename = "";
-    bool normalise = true;
+    bool normalize = true;
     bool harmonisedScaling = true;
-    //bool sinogram = false;
+    bool sinogram = false;
     //bool hough = false;
     bool thumbnail = false;
     std::string forceGPU = "off";
@@ -88,14 +87,14 @@ int main(int argc, char* argv[])
     for (const auto& fswitch : fswitches) {
         if (fswitch.var("help")) {
             std::cout << std::endl;
-            std::cout << "by Rado Faletič 2017" << std::endl;
+            std::cout << "by Rado Faletič 2017–2018" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
             std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
-            std::cout << "--normalise=<on|off>" << std::endl << "\tnormalise the projections (“" << (!normalise ? "off" : "on") << "”)" << std::endl;
+            std::cout << "--normalize=<on|off>" << std::endl << "\tnormalize the projections (“" << (!normalize ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
-            //std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalise”" << std::endl;
+            std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalize”" << std::endl;
             //std::cout << "--hough" << std::endl << "\tperform a Hough transform, as a lightning fast approximation to the Rado transform (“" << (hough ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
@@ -107,13 +106,13 @@ int main(int argc, char* argv[])
             outputFilename = fswitch.val();
         } else if (fswitch.var("normalise") || fswitch.var("normalize")) {
             std::string n = fswitch.val();
-            normalise = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
+            normalize = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
         } else if (fswitch.var("harmonise") || fswitch.var("harmonize") || fswitch.var("harmonised") || fswitch.var("harmonized") || fswitch.var("harmonisedscaling") || fswitch.var("harmonizedscaling") || fswitch.var("harmonisedScaling") || fswitch.var("harmonizedScaling")) {
             std::string n = fswitch.val();
             harmonisedScaling = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
-        //} else if (fswitch.var("sinogram")) {
-        //    std::string y = fswitch.val();
-        //    sinogram = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
+        } else if (fswitch.var("sinogram")) {
+            std::string y = fswitch.val();
+            sinogram = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         //} else if (fswitch.var("hough")) {
         //    std::string y = fswitch.val();
         //    hough = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
@@ -138,12 +137,12 @@ int main(int argc, char* argv[])
     if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
-    //if (sinogram) {
-    //    normalise = false;
-    //}
+    if (sinogram) {
+        normalize = false;
+    }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            radonTransform(inputFilename, outputFilename, normalise, harmonisedScaling, thumbnail, forceGPU);
+            radonTransform(inputFilename, outputFilename, normalize, harmonisedScaling, sinogram, thumbnail, forceGPU);
         }
     }
     

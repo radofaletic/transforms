@@ -1,7 +1,7 @@
 
-# Makefiles for Rado Faletic’s sinogram routines
+# Makefiles for Rado Faletic’s image transform routines
 #
-# Rado Faletič (rado.faletic@me.com), 10th April 2018
+# Rado Faletič (rado.faletic@me.com), 12th April 2018
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -25,7 +25,7 @@ else
 ifeq ($(UNAME), Darwin) # macOS
 
 CXX := clang++
-CXXFLAGS := -std=c++14 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
+CXXFLAGS := -std=c++17 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
 CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
 LDFLAGS := `GraphicsMagick++-config --ldflags`
 LDLIBS := -framework opencv2 -framework OpenCL -framework Accelerate `GraphicsMagick++-config --libs`
@@ -36,7 +36,7 @@ endif
 
 OBJS = imageHelpers.o transforms.o
 
-default: radon
+default: hough radon
 
 hough: $(OBJS)
 
@@ -47,4 +47,4 @@ imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
 transforms.o: imageHelpers.hpp transforms.hpp transforms.cpp
 
 clean:
-	/bin/rm -f *.o radon
+	/bin/rm -f *.o hough radon
