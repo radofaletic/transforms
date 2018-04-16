@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 5th April 2018
+ Rado Faletič (rado.faletic@me.com), 16th April 2018
  */
 
 
@@ -809,22 +809,27 @@ void rowShift(cv::OutputArray& image,
 
 
 /*
- By considering each quarter of the image’s rows, squeeze the row by an amount according to the Gaussian of the position from the quarter row.
+ By considering each quarter of the image’s rows, squeeze the row by an amount according to the quadratic of the position from the quarter row.
  This function can be used to recify the skewing that is present in OpenCV’s FastHoughTransform function.
+    y = a × x² + b × x
  */
-void gaussianRowSqueeze(cv::OutputArray& image)
+void quadraticRowSqueeze(cv::OutputArray& image,
+                         const double& a,
+                         const double& b,
+                         const double& c,
+                         const double& aScale)
 {
     cv::Mat outputImage = image.getMat();
     
     const unsigned int yQuarter = std::ceil(double(outputImage.rows) / 4.0);
     const unsigned int yHalf = std::ceil(double(outputImage.rows) / 2.0);
     const unsigned int yThreeQuarters = std::ceil(double(outputImage.rows) * 3.0 / 4.0);
-    const double yScaleFactor = (-0.71828182845904523536) / double(yQuarter);
+    const unsigned int xHalf = std::ceil(double(outputImage.cols) / 2.0);
     for (auto y=0; y<outputImage.rows; y++) {
         unsigned int yDistance = 0;
-        if (0 < y && y < yQuarter) {
+        if (0 < y && y <= yQuarter) {
             yDistance = y;
-        } else if (yQuarter <= y && y < yHalf) {
+        } else if (yQuarter < y && y < yHalf) {
             yDistance = yHalf - y;
         } else if (yHalf < y && y < yThreeQuarters) {
             yDistance = y - yHalf;
@@ -832,8 +837,9 @@ void gaussianRowSqueeze(cv::OutputArray& image)
             yDistance = outputImage.rows - 1 - y;
         }
         if (yDistance) {
-            const double xScale = std::log(yScaleFactor * yDistance + 2.71828182845904523536);
-            const unsigned int newCols = xScale * outputImage.cols;
+            const double yScale = double(yDistance) / double(outputImage.rows);
+            const double xScale = a * yScale * yScale + b * yScale + c;
+            const unsigned int newCols = aScale * double(outputImage.cols) / (2.0 * xScale);
             const unsigned int newPadding = std::floor(double(outputImage.cols - newCols) / 2.0);
             cv::Mat tmpRow(1, newCols, outputImage.type());
             cv::resize(outputImage.row(y), tmpRow, tmpRow.size(), 0, 0, cv::INTER_AREA);

@@ -3,7 +3,7 @@
  
  A series of functions to perform various image transforms
  
- Rado Faletič (rado.faletic@me.com), 12th April 2018
+ Rado Faletič (rado.faletic@me.com), 16th April 2018
  */
 
 
@@ -155,7 +155,7 @@ void houghTransform(const std::string& inputFilename,
         delete imageCPU;
     }
     rowShift(outputData, 0.25, true);
-    gaussianRowSqueeze(outputData);
+    quadraticRowSqueeze(outputData, 16.0 * (std::sqrt(2.0) - 1.0), 0.0, 1.0, 2.0);
     if (true) {
         cv::Mat tmpImage(outputData);
         outputData.create(tmpImage.rows, tmpImage.cols, tmpImage.type());

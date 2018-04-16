@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 10th April 2018
+ Rado Faletič (rado.faletic@me.com), 16th April 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -49,7 +49,11 @@ void rowShift(cv::OutputArray&,
               const double& = 0.5, // proportion of rows to shift from the top of the image to the end
               const bool& = false); // whether to flip the shifted rows or not
 
-void gaussianRowSqueeze(cv::OutputArray&);
+void quadraticRowSqueeze(cv::OutputArray&,
+                         const double& = 1.0, // a
+                         const double& = 0.0, // b
+                         const double& = 0.0, // c
+                         const double& = 1.0); // additional scale factor
 
 
 #endif /* _IMAGE_HELPERS_H_ */

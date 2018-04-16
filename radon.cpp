@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 12th April 2018
+ Rado Faletič (rado.faletic@me.com), 16th April 2018
  */
 
 #include <algorithm>
@@ -129,7 +129,7 @@ int main(int argc, char* argv[])
                 forceGPU = "CPU";
             }
         } else {
-            std::cout << "Unrecognised option '" << fswitch.var() << "'." << std::endl << " Use the --help option to learn more." << std::endl;
+            std::cout << "Unrecognised option ‘" << fswitch.var() << "’." << std::endl << " Use the --help option to learn more." << std::endl;
             throw; return 1;
         }
     }
