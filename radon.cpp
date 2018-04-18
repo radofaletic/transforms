@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 16th April 2018
+ Rado Faletič (rado.faletic@me.com), 18th April 2018
  */
 
 #include <algorithm>
@@ -74,7 +74,6 @@ int main(int argc, char* argv[])
     bool normalize = true;
     bool harmonisedScaling = true;
     bool sinogram = false;
-    //bool hough = false;
     bool thumbnail = false;
     std::string forceGPU = "off";
     
@@ -95,7 +94,6 @@ int main(int argc, char* argv[])
             std::cout << "--normalize=<on|off>" << std::endl << "\tnormalize the projections (“" << (!normalize ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
             std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalize”" << std::endl;
-            //std::cout << "--hough" << std::endl << "\tperform a Hough transform, as a lightning fast approximation to the Rado transform (“" << (hough ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
@@ -113,9 +111,6 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("sinogram")) {
             std::string y = fswitch.val();
             sinogram = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
-        //} else if (fswitch.var("hough")) {
-        //    std::string y = fswitch.val();
-        //    hough = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
             std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;

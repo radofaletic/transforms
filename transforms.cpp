@@ -3,7 +3,7 @@
  
  A series of functions to perform various image transforms
  
- Rado Faletič (rado.faletic@me.com), 16th April 2018
+ Rado Faletič (rado.faletic@me.com), 18th April 2018
  */
 
 
@@ -35,6 +35,235 @@
 
 
 #include <opencv2/imgcodecs.hpp>
+
+
+
+
+
+/* ==================================================
+ generate Fourier transform
+ ================================================== */
+void fourierTransform(const std::string& inputFilename,
+                    std::string outputFilename,
+                    const bool& normalize,
+                    const bool& harmonisedScaling,
+                    const std::string& forceGPU)
+{
+    const computeType forceComputeType = (forceGPU == "CUDA") ? computeType::CUDA : ( (forceGPU == "OpenCL") ? computeType::OpenCL : ( (forceGPU == "CPU") ? computeType::CPU : computeType::unknown ) );
+    
+    /* ==================================================
+     read image file
+     ================================================== */
+    
+    std::string imageFiletype = "PNG";
+    std::valarray<unsigned short int> minOriginalPixelValue((unsigned short int)65535, 1);
+    std::valarray<unsigned short int> maxOriginalPixelValue((unsigned short int)0, 1);
+    
+    cv::Mat* loadedImage = new cv::Mat;
+    readImage(*loadedImage, inputFilename, imageFiletype, minOriginalPixelValue, maxOriginalPixelValue);
+    
+    unsigned int oCols = loadedImage->cols;
+    unsigned int oRows = loadedImage->rows;
+    auto oType = loadedImage->type();
+    
+    if (harmonisedScaling) {
+        minOriginalPixelValue.resize(loadedImage->channels(), minOriginalPixelValue.min());
+        maxOriginalPixelValue.resize(loadedImage->channels(), maxOriginalPixelValue.max());
+    }
+#ifdef DEBUG
+    std::cout << " · " << loadedImage->cols << "×" << loadedImage->rows << " " << imageFiletype << std::endl;
+    std::cout << " · " << loadedImage->channels() << " colour" << ((loadedImage->channels() != 1) ? "s" : "") << std::endl;
+    std::cout << " · colour range: ";
+    if (!harmonisedScaling) {
+        std::cout << "(";
+        for (auto channel=0; channel<loadedImage->channels(); channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << minOriginalPixelValue[channel] / 65535.0;
+        }
+        std::cout << ") – (";
+        for (auto channel=0; channel<loadedImage->channels(); channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << maxOriginalPixelValue[channel] / 65535.0;
+        }
+        std::cout << ")";
+    } else {
+        std::cout << "(" << minOriginalPixelValue[0] / 65535.0 << " – " << maxOriginalPixelValue[0] / 65535.0 << ") (harmonised scaling)";
+    }
+    std::cout << std::endl << std::endl;
+#endif
+    
+    /* ==================================================
+     getting ready
+     ================================================== */
+#ifdef DEBUG
+    std::cout << "setting up…" << std::endl;
+#endif
+    const unsigned int resolution = std::max(oCols, oRows);
+    std::vector< cv::Mat >* loadedImages;
+    loadedImages = new std::vector< cv::Mat >(loadedImage->channels());
+    cv::split(*loadedImage, *loadedImages);
+    delete loadedImage;
+    const computeType theComputeType = determineComputeType(forceComputeType, resolution);
+    std::vector< cv::cuda::GpuMat >* imagesCUDA;
+    std::vector< cv::UMat >* imagesOpenCL;
+    std::vector< cv::Mat >* imagesCPU;
+    switch (theComputeType) {
+        case computeType::CUDA:
+            imagesCUDA = new std::vector< cv::cuda::GpuMat >(loadedImages->size());
+            for (auto channel=0; channel<loadedImages->size(); channel++) {
+                (*imagesCUDA)[channel] = cv::cuda::GpuMat(((*loadedImages)[channel]).clone());
+                squarize((*imagesCUDA)[channel], resolution, 0);
+            }
+            break;
+        case computeType::OpenCL:
+            imagesOpenCL = new std::vector< cv::UMat >(loadedImages->size());
+            for (auto channel=0; channel<loadedImages->size(); channel++) {
+                (*imagesOpenCL)[channel] = ((*loadedImages)[channel]).getUMat(cv::ACCESS_READ).clone();
+                squarize((*imagesOpenCL)[channel], resolution, 0);
+            }
+            break;
+        case computeType::CPU: default:
+            imagesCPU = new std::vector< cv::Mat >(loadedImages->size());
+            for (auto channel=0; channel<loadedImages->size(); channel++) {
+                (*imagesCPU)[channel] = ((*loadedImages)[channel]).clone();
+                squarize((*imagesCPU)[channel], resolution, 0);
+            }
+            break;
+    }
+    delete loadedImages;
+    
+    /* ==================================================
+     generate the Fourier transform using the built-in OpenCV function
+     ================================================== */
+    cv::Mat outputData(resolution, resolution, oType, 0.0);
+    
+#ifdef DEBUG
+    std::cout << std::endl << "performing Fourier Transform";
+    std::cout.flush();
+    auto startTime = std::chrono::system_clock::now();
+#endif
+    
+    if (theComputeType == computeType::CUDA) { // CUDA processing
+        delete imagesCUDA;
+    } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
+        delete imagesOpenCL;
+    } else { // CPU processing
+        std::vector< cv::Mat > output(imagesCPU->size());
+        for (auto channel=0; channel<imagesCPU->size(); channel++) {
+            cv::dft((*imagesCPU)[channel], output[channel], cv::DFT_COMPLEX_OUTPUT);
+        }
+        delete imagesCPU;
+        std::vector< cv::Mat > channels(output.size());
+        if (normalize) {
+            for (auto channel=0; channel<output.size(); channel++) {
+                std::vector< cv::Mat > channelData(2);
+                cv::split(output[channel], channelData);
+                channels[channel] = channelData[0].mul(channelData[0]) + channelData[1].mul(channelData[1]);
+            }
+        } else {
+            for (auto channel=0; channel<output.size(); channel++) {
+                std::vector< cv::Mat > channelData(2);
+                cv::split(output[channel], channelData);
+                channels[channel] = channelData[0];
+            }
+        }
+        cv::merge(channels, outputData);
+        if (normalize) {
+            cv::Mat tmpData(outputData.clone());
+            outputData.create(tmpData.rows, tmpData.cols, tmpData.type());
+            cv::sqrt(tmpData, outputData);
+        }
+    }
+    
+#ifdef DEBUG
+    auto endTime = std::chrono::system_clock::now();
+    std::cout << "… done" << std::endl << std::endl;
+    std::cout << "time to compute Fourier Transform: ";
+    std::chrono::duration<float> elapsedTime = endTime - startTime;
+    auto elapsedHours = std::chrono::duration_cast<std::chrono::hours>(elapsedTime).count();
+    if (elapsedHours < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedHours << ":";
+    auto elapsedMinutes = std::chrono::duration_cast<std::chrono::minutes>(elapsedTime).count() % 60;
+    if (elapsedMinutes < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedMinutes << ":";
+    auto elapsedSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count() % 60;
+    if (elapsedSeconds < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedSeconds << ".";
+    if (elapsedSeconds < 1) {
+        auto elapsedMicroseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsedTime).count() % 1000000;
+        if (elapsedMicroseconds < 100000) {
+            std::cout << "0";
+            if (elapsedMicroseconds < 10000) {
+                std::cout << "0";
+                if (elapsedMicroseconds < 1000) {
+                    std::cout << "0";
+                    if (elapsedMicroseconds < 100) {
+                        std::cout << "0";
+                        if (elapsedMicroseconds < 10) {
+                            std::cout << "0";
+                        }
+                    }
+                }
+            }
+        }
+        std::cout << elapsedMicroseconds;
+    } else {
+        auto elapsedMilliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count() % 1000;
+        if (elapsedMilliseconds < 100) {
+            std::cout << "0";
+            if (elapsedMilliseconds < 10) {
+                std::cout << "0";
+            }
+        }
+        std::cout << elapsedMilliseconds;
+    }
+    std::cout << std::endl << std::endl;
+#endif
+    
+    
+    /* ==================================================
+     resize output image back to original dimensions
+     ================================================== */
+    if (outputData.cols != oCols || outputData.rows != oRows) {
+        cv::Mat tmpImage(outputData.clone());
+        outputData.create(oRows, oCols, tmpImage.type());
+        cv::resize(tmpImage, outputData, outputData.size(), 0, 0, cv::INTER_AREA);
+    }
+    
+    
+    /* ==================================================
+     write image file
+     ================================================== */
+    if (!outputFilename.length()) {
+        outputFilename = inputFilename;
+        std::size_t periodPosition = outputFilename.rfind(".");
+        if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
+            outputFilename = inputFilename.substr(0, periodPosition);
+        }
+        outputFilename += ".fourier";
+        if (!normalize) {
+            outputFilename += "Real";
+        }
+        if (imageFiletype == "TIF" || imageFiletype == "TIFF" || imageFiletype == "BIGTIFF") {
+            outputFilename += ".tiff";
+        } else if (outputData.channels() == 4 || imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
+            outputFilename += ".jpg";
+        } else  {
+            outputFilename += ".png";
+        }
+    }
+    writeImage(outputData, outputFilename, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
+}
 
 
 

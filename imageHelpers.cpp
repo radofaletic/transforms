@@ -824,7 +824,6 @@ void quadraticRowSqueeze(cv::OutputArray& image,
     const unsigned int yQuarter = std::ceil(double(outputImage.rows) / 4.0);
     const unsigned int yHalf = std::ceil(double(outputImage.rows) / 2.0);
     const unsigned int yThreeQuarters = std::ceil(double(outputImage.rows) * 3.0 / 4.0);
-    const unsigned int xHalf = std::ceil(double(outputImage.cols) / 2.0);
     for (auto y=0; y<outputImage.rows; y++) {
         unsigned int yDistance = 0;
         if (0 < y && y <= yQuarter) {
