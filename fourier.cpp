@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 18th April 2018
+ Rado Faletič (rado.faletic@me.com), 22th April 2018
  */
 
 #include <algorithm>
@@ -73,6 +73,7 @@ int main(int argc, char* argv[])
     std::string outputFilename = "";
     bool normalize = true;
     bool harmonisedScaling = true;
+    bool logScale = true;
     std::string forceGPU = "off";
     
     std::vector<args> fswitches = get_args(argc, argv);
@@ -104,6 +105,9 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("harmonise") || fswitch.var("harmonize") || fswitch.var("harmonised") || fswitch.var("harmonized") || fswitch.var("harmonisedscaling") || fswitch.var("harmonizedscaling") || fswitch.var("harmonisedScaling") || fswitch.var("harmonizedScaling")) {
             std::string n = fswitch.val();
             harmonisedScaling = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
+        } else if (fswitch.var("log") || fswitch.var("logscale") || fswitch.var("logarithm")) {
+            std::string n = fswitch.val();
+            logScale = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
         } else if (fswitch.var("gpu") || fswitch.var("GPU")) {
             std::string gpu = fswitch.val();
             if (gpu == "cuda" || gpu == "CUDA") {
@@ -124,7 +128,7 @@ int main(int argc, char* argv[])
     }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            fourierTransform(inputFilename, outputFilename, normalize, harmonisedScaling, forceGPU);
+            fourierTransform(inputFilename, outputFilename, normalize, harmonisedScaling, logScale, forceGPU);
         }
     }
     

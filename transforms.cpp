@@ -3,7 +3,7 @@
  
  A series of functions to perform various image transforms
  
- Rado Faletič (rado.faletic@me.com), 18th April 2018
+ Rado Faletič (rado.faletic@me.com), 22th April 2018
  */
 
 
@@ -44,10 +44,11 @@
  generate Fourier transform
  ================================================== */
 void fourierTransform(const std::string& inputFilename,
-                    std::string outputFilename,
-                    const bool& normalize,
-                    const bool& harmonisedScaling,
-                    const std::string& forceGPU)
+                      std::string outputFilename,
+                      const bool& normalize,
+                      const bool& harmonisedScaling,
+                      const bool& logScale,
+                      const std::string& forceGPU)
 {
     const computeType forceComputeType = (forceGPU == "CUDA") ? computeType::CUDA : ( (forceGPU == "OpenCL") ? computeType::OpenCL : ( (forceGPU == "CPU") ? computeType::CPU : computeType::unknown ) );
     
@@ -103,82 +104,155 @@ void fourierTransform(const std::string& inputFilename,
     std::cout << "setting up…" << std::endl;
 #endif
     const unsigned int resolution = std::max(oCols, oRows);
-    std::vector< cv::Mat >* loadedImages;
-    loadedImages = new std::vector< cv::Mat >(loadedImage->channels());
-    cv::split(*loadedImage, *loadedImages);
-    delete loadedImage;
     const computeType theComputeType = determineComputeType(forceComputeType, resolution);
-    std::vector< cv::cuda::GpuMat >* imagesCUDA;
-    std::vector< cv::UMat >* imagesOpenCL;
-    std::vector< cv::Mat >* imagesCPU;
-    switch (theComputeType) {
-        case computeType::CUDA:
-            imagesCUDA = new std::vector< cv::cuda::GpuMat >(loadedImages->size());
-            for (auto channel=0; channel<loadedImages->size(); channel++) {
-                (*imagesCUDA)[channel] = cv::cuda::GpuMat(((*loadedImages)[channel]).clone());
-                squarize((*imagesCUDA)[channel], resolution, 0);
-            }
-            break;
-        case computeType::OpenCL:
-            imagesOpenCL = new std::vector< cv::UMat >(loadedImages->size());
-            for (auto channel=0; channel<loadedImages->size(); channel++) {
-                (*imagesOpenCL)[channel] = ((*loadedImages)[channel]).getUMat(cv::ACCESS_READ).clone();
-                squarize((*imagesOpenCL)[channel], resolution, 0);
-            }
-            break;
-        case computeType::CPU: default:
-            imagesCPU = new std::vector< cv::Mat >(loadedImages->size());
-            for (auto channel=0; channel<loadedImages->size(); channel++) {
-                (*imagesCPU)[channel] = ((*loadedImages)[channel]).clone();
-                squarize((*imagesCPU)[channel], resolution, 0);
-            }
-            break;
-    }
-    delete loadedImages;
+    
     
     /* ==================================================
-     generate the Fourier transform using the built-in OpenCV function
+     generate the Fourier transform using the built-in OpenCV function, using basically the example from
+     https://docs.opencv.org/3.4.1/d8/d01/tutorial_discrete_fourier_transform.html
      ================================================== */
-    cv::Mat outputData(resolution, resolution, oType, 0.0);
-    
+    std::vector< cv::Mat >* outputs = new std::vector< cv::Mat >(loadedImage->channels());
+    cv::Mat outputData;
 #ifdef DEBUG
     std::cout << std::endl << "performing Fourier Transform";
     std::cout.flush();
     auto startTime = std::chrono::system_clock::now();
 #endif
-    
     if (theComputeType == computeType::CUDA) { // CUDA processing
-        delete imagesCUDA;
+        for (auto c=0; c<loadedImage->channels(); c++) {
+            cv::cuda::GpuMat* originalChannel = new cv::cuda::GpuMat;
+            cv::extractChannel(*loadedImage, *originalChannel, c);
+            cv::cuda::GpuMat* paddedChannel = new cv::cuda::GpuMat;
+            const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
+            const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
+#ifdef USE_CUDA
+            cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
+#endif
+            delete originalChannel;
+            std::vector< cv::cuda::GpuMat > planes(2);
+            planes[0] = *paddedChannel;
+            planes[1] = cv::cuda::GpuMat(paddedChannel->size(), paddedChannel->depth());
+            cv::cuda::GpuMat* complexChannel = new cv::cuda::GpuMat;
+#ifdef USE_CUDA
+            cv::cuda::merge(planes, *complexChannel);
+#endif
+            delete paddedChannel;
+#ifdef USE_CUDA
+            cv::cuda::dft(*complexChannel, *complexChannel);
+            cv::cuda::split(*complexChannel, planes);
+#endif
+            cv::Mat output;
+            if (normalize) {
+                cv::magnitude(planes[0], planes[1], output);
+            } else {
+                output = cv::Mat(planes[0]);
+            }
+            if (logScale) {
+                output += 1.0;
+                cv::log(output, output);
+            }
+            (*outputs)[c] = output;
+            const unsigned int cCols = output.cols / 2;
+            const unsigned int cRows = output.rows / 2;
+            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            cv::Mat tmp;
+            q0.copyTo(tmp);
+            q3.copyTo(q0);
+            tmp.copyTo(q3);
+            q1.copyTo(tmp);
+            q2.copyTo(q1);
+            tmp.copyTo(q2);
+        }
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
-        delete imagesOpenCL;
+        for (auto c=0; c<loadedImage->channels(); c++) {
+            cv::UMat* originalChannel = new cv::UMat;
+            cv::extractChannel(*loadedImage, *originalChannel, c);
+            cv::UMat* paddedChannel = new cv::UMat;
+            const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
+            const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
+            cv::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
+            delete originalChannel;
+            std::vector< cv::UMat > planes(2);
+            planes[0] = *paddedChannel;
+            planes[1] = cv::UMat::zeros(paddedChannel->size(), paddedChannel->depth());
+            cv::UMat* complexChannel = new cv::UMat;
+            cv::merge(planes, *complexChannel);
+            delete paddedChannel;
+            cv::dft(*complexChannel, *complexChannel);
+            cv::split(*complexChannel, planes);
+            cv::Mat output;
+            if (normalize) {
+                cv::magnitude(planes[0], planes[1], output);
+            } else {
+                output = planes[0].getMat(cv::ACCESS_RW).clone();
+            }
+            if (logScale) {
+                output += 1.0;
+                cv::log(output, output);
+            }
+            (*outputs)[c] = output;
+            const unsigned int cCols = output.cols / 2;
+            const unsigned int cRows = output.rows / 2;
+            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            cv::Mat tmp;
+            q0.copyTo(tmp);
+            q3.copyTo(q0);
+            tmp.copyTo(q3);
+            q1.copyTo(tmp);
+            q2.copyTo(q1);
+            tmp.copyTo(q2);
+        }
     } else { // CPU processing
-        std::vector< cv::Mat > output(imagesCPU->size());
-        for (auto channel=0; channel<imagesCPU->size(); channel++) {
-            cv::dft((*imagesCPU)[channel], output[channel], cv::DFT_COMPLEX_OUTPUT);
-        }
-        delete imagesCPU;
-        std::vector< cv::Mat > channels(output.size());
-        if (normalize) {
-            for (auto channel=0; channel<output.size(); channel++) {
-                std::vector< cv::Mat > channelData(2);
-                cv::split(output[channel], channelData);
-                channels[channel] = channelData[0].mul(channelData[0]) + channelData[1].mul(channelData[1]);
+        for (auto c=0; c<loadedImage->channels(); c++) {
+            cv::Mat* originalChannel = new cv::Mat;
+            cv::extractChannel(*loadedImage, *originalChannel, c);
+            cv::Mat* paddedChannel = new cv::Mat;
+            const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
+            const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
+            cv::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
+            delete originalChannel;
+            std::vector< cv::Mat > planes(2);
+            planes[0] = *paddedChannel;
+            planes[1] = cv::Mat::zeros(paddedChannel->size(), paddedChannel->depth());
+            cv::Mat* complexChannel = new cv::Mat;
+            cv::merge(planes, *complexChannel);
+            delete paddedChannel;
+            cv::dft(*complexChannel, *complexChannel);
+            cv::split(*complexChannel, planes);
+            cv::Mat output;
+            if (normalize) {
+                cv::magnitude(planes[0], planes[1], output);
+            } else {
+                output = planes[0];
             }
-        } else {
-            for (auto channel=0; channel<output.size(); channel++) {
-                std::vector< cv::Mat > channelData(2);
-                cv::split(output[channel], channelData);
-                channels[channel] = channelData[0];
+            if (logScale) {
+                output += 1.0;
+                cv::log(output, output);
             }
-        }
-        cv::merge(channels, outputData);
-        if (normalize) {
-            cv::Mat tmpData(outputData.clone());
-            outputData.create(tmpData.rows, tmpData.cols, tmpData.type());
-            cv::sqrt(tmpData, outputData);
+            (*outputs)[c] = output;
+            const unsigned int cCols = output.cols / 2;
+            const unsigned int cRows = output.rows / 2;
+            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            q0.copyTo(planes[1]);
+            q3.copyTo(q0);
+            (planes[1]).copyTo(q3);
+            q1.copyTo(planes[1]);
+            q2.copyTo(q1);
+            (planes[1]).copyTo(q2);
         }
     }
-    
+    delete loadedImage;
+    cv::merge(*outputs, outputData);
+    delete outputs;
 #ifdef DEBUG
     auto endTime = std::chrono::system_clock::now();
     std::cout << "… done" << std::endl << std::endl;
