@@ -10,7 +10,7 @@
 cd libraries;
 
 # lzma-xz
-curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz
+curl -O https://jaist.dl.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz
 tar zxf xz-5.2.3.tar.gz; cd xz-5.2.3;
 ./configure; make;
 sudo make install;
@@ -24,7 +24,7 @@ sudo make install;
 cd ..; rm -rf jpeg-9c;
 
 # PNG
-curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.34/libpng-1.6.34.tar.gz;
+curl -O https://jaist.dl.sourceforge.net/project/libpng/libpng16/1.6.34/libpng-1.6.34.tar.gz;
 tar zxf libpng-1.6.34.tar.gz; cd libpng-1.6.34;
 ./configure; make;
 sudo make install;
@@ -38,7 +38,7 @@ sudo make install;
 cd ..; rm -rf tiff-4.0.9;
 
 # GIFLIB
-curl -O https://nchc.dl.sourceforge.net/project/giflib/giflib-5.1.4.tar.bz2;
+curl -O https://jaist.dl.sourceforge.net/project/giflib/giflib-5.1.4.tar.bz2;
 tar zxf giflib-5.1.4.tar.bz2; cd giflib-5.1.4;
 ./configure; make;
 sudo make install;

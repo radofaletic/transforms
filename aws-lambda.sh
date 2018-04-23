@@ -17,7 +17,7 @@ git clone git@bitbucket.org:radofaletic/sinogram.git;
 cd ~/sinogram; mkdir libraries; cd libraries;
 
 # lzma-xz
-wget https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz
+wget https://jaist.dl.sourceforge.net/project/lzmautils/xz-5.2.3.tar.gz
 tar zxf xz-5.2.3.tar.gz; cd xz-5.2.3;
 CPPFLAGS=-I$(PREFIX)/libraries/include LDFLAGS=-L$(PREFIX)/lib ./configure --disable-static --prefix=$(PREFIX);
 make; make install;
@@ -47,9 +47,9 @@ make; make install;
 cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
-wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
 tar Jxf GraphicsMagick-1.3.28.tar.xz; cd GraphicsMagick-1.3.28;
-CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --prefix=$(PREFIX) --with-quantum-depth=16 --enable-shared --disable-static --with-x=no;
+CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --prefix=$(PREFIX) --with-quantum-depth=16 --enable-shared --disable-static;
 make; make install;
 cd ..; rm -rf GraphicsMagick-1.3.28;
 

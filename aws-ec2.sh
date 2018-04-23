@@ -26,9 +26,9 @@ mkdir libraries; cd libraries;
 
 
 # GraphicsMagick
-wget https://nchc.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
 tar Jxf GraphicsMagick-1.3.28.tar.xz; cd GraphicsMagick-1.3.28;
-./configure --with-quantum-depth=16 --enable-shared --enable-static --with-x=no; make; sudo make install;
+./configure --with-quantum-depth=16 --enable-shared --enable-static; make; sudo make install;
 cd ..; rm -rf GraphicsMagick-1.3.28;
 
 
