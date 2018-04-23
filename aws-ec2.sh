@@ -34,9 +34,12 @@ cd ..; rm -rf GraphicsMagick-1.3.28;
 
 # OpenCV (this will take a long time to build if you are building the CUDA components, maybe an hour or two!)
 wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.1; mv 3.4.1 opencv-3.4.1.tar.gz;
-tar zxf opencv-3.4.1.tar.gz; cd opencv-3.4.1; mkdir aws; cd aws;
-cmake -D CMAKE_BUILD_TYPE=RELEASE -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda ..;
-make; sudo make install;
-cd ../..; rm -rf opencv-3.4.1;
+wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/3.4.1; mv 3.4.1 opencv_contrib-3.4.1.tar.gz;
+tar zxf opencv_contrib-3.4.1.tar.gz;
+tar zxf opencv-3.4.1.tar.gz;
+cd opencv-3.4.1; mkdir aws; cd aws;
+cmake -D CMAKE_BUILD_TYPE=RELEASE -D BUILD_DOCS=OFF -D BUILD_EXAMPLES=OFF -D BUILD_C_EXAMPLES=OFF -D BUILD_TESTS=OFF -D BUILD_PERF_TESTS=OFF -D BUILD_WITH_DEBUG_INFO=OFF -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-3.4.1/modules -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda ..;
+make -j5; sudo make install;
+cd ../..; rm -rf opencv-3.4.1 opencv_contrib-3.4.1;
 
 cd ..;
