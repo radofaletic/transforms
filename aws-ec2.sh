@@ -8,31 +8,33 @@
 sudo yum clean all; sudo yum update -y;
 sudo reboot;
 
+
 # install necessary dev tools
 sudo yum install git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib zlib-devel libpng libpng-devel libjpeg-turbo libjpeg-turbo-devel giflib giflib-devel bzip2 bzip2-devel lcms2 lcms2-devel freetype freetype-devel expat expat-devel libxml2 libxml2-devel xz xz-libs xz-devel libtiff libtiff-devel jbigkit jbigkit-libs jbigkit-devel libwebp libwebp-devel jasper jasper-libs jasper-devel;
 
 
 # create new ssh key
 ssh-keygen; # then need to copy ~/.ssh/id_rsa.pub to the Bitbucket console
-cat .ssh/id_rsa.pub;
+cat ~/.ssh/id_rsa.pub;
 
 
 #
 # at this point, you need to set up git, and pull the code down into the ~ec2-user home directory
 #
-git clone git@bitbucket.org:radofaletic/sinogram.git;
-
-mkdir libraries; cd libraries;
+git clone git@bitbucket.org:radofaletic/transforms;
+cd ~/transforms; mkdir libraries; cd libraries;
 
 
 # GraphicsMagick
-wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.28/GraphicsMagick-1.3.28.tar.xz;
-tar Jxf GraphicsMagick-1.3.28.tar.xz; cd GraphicsMagick-1.3.28;
+# http://www.graphicsmagick.org/
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.29/GraphicsMagick-1.3.29.tar.xz;
+tar Jxf GraphicsMagick-1.3.29.tar.xz; cd GraphicsMagick-1.3.29;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static; make; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.28;
+cd ..; rm -rf GraphicsMagick-1.3.29;
 
 
 # OpenCV (this will take a long time to build if you are building the CUDA components, maybe an hour or two!)
+# https://opencv.org/
 wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.1; mv 3.4.1 opencv-3.4.1.tar.gz;
 wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/3.4.1; mv 3.4.1 opencv_contrib-3.4.1.tar.gz;
 tar zxf opencv_contrib-3.4.1.tar.gz;

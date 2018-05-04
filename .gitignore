@@ -7,6 +7,7 @@
 *.o
 *.so
 main
+fourier
 hough
 radon
 
@@ -26,8 +27,11 @@ Thumbs.db
 ############################
 images/
 libraries/
-aws-lambda-radon/node_modules/*
-aws-lambda-radon/node_modules/.*
+aws-lambda/node_modules/*
+aws-lambda/node_modules/.*
 *.dSYM/
 *.dSYM/*
-*.xcworkspace/
+*.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/.*
+*.xcworkspace/xcshareddata/
+*.xcworkspace/xcshareddata/.*

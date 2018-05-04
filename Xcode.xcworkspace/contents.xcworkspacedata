@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:README.md">
+   </FileRef>
+   <FileRef
+      location = "group:aws-ec2.sh">
+   </FileRef>
+   <FileRef
+      location = "group:aws-lambda.sh">
+   </FileRef>
+   <FileRef
+      location = "group:macos.sh">
+   </FileRef>
+   <FileRef
+      location = "group:Makefile"
+      assignedFileDataType = "public.make-source">
+   </FileRef>
+   <FileRef
+      location = "group:hough.cpp">
+   </FileRef>
+   <FileRef
+      location = "group:radon.cpp">
+   </FileRef>
+   <FileRef
+      location = "group:fourier.cpp">
+   </FileRef>
+   <FileRef
+      location = "group:transforms.hpp">
+   </FileRef>
+   <FileRef
+      location = "group:transforms.cpp">
+   </FileRef>
+   <FileRef
+      location = "group:imageHelpers.hpp">
+   </FileRef>
+   <FileRef
+      location = "group:imageHelpers.cpp">
+   </FileRef>
+   <FileRef
+      location = "group:aws-lambda">
+   </FileRef>
+</Workspace>

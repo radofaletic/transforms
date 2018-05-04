@@ -1,18 +1,18 @@
 # README #
 
-version 0.8
+version 0.9
 
 These programs produce transforms from any input image.
 
 ### What does this program do? ###
 
-Very simply, this program produce transforms of any input image.
+Very simply, these programs produce transforms of any input image. Currently implemented transforms are Fourier, Hough and Radon.
 
 However, there are several enhancements and caveats to be aware of:
 
 1. These programs are capable of using (and producing) multi-colour images (greyscale, RGB and CMYK). Each colour channel is treated separately, and then recombined at the end.
 2. However, note that in order to achieve acceptable results, any transparency is flattened prior to running the code, using alpha blending.
-3. For projections, each projection angle is achieved by rotating the original image. This, necessarily, introduces some interpolation artifacts. Sorry, no way around this without reverting to more complex (and expensive) algorithms — this one is already O(N³). We use the OpenCV algorithms which have proved far superior to GraphicsMagick in this regard (faster, and better quality).
+3. For Radon projections, each projection angle is achieved by rotating the original image. This, necessarily, introduces some interpolation artifacts. Sorry, no way around this without reverting to more complex (and expensive) algorithms — this one is already O(N³). We use the OpenCV algorithms which have proved far superior to GraphicsMagick in this regard (faster, and better quality).
 4. Whilst the code does its best to utilise threading, it may still perform rather slow (especially for images in the megapixel range), especially on older computer with limited compute cores.
 
 ### Run-time options ###
@@ -20,8 +20,6 @@ However, there are several enhancements and caveats to be aware of:
     --output=<outputfile>
     --normalise=<on|off>
     --harmonisedScaling=<on|off>
-    --sinogram (turns off “normalise”)
-    --thumbnail
     --gpu=<cuda|opencl|off>
 
 ### How to build the programs ###
