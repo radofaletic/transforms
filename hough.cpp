@@ -3,17 +3,38 @@
  
  A simple front-end for the houghTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 16th April 2018
+ Rado Faletič (rado.faletic@me.com), 4th May 2018
  */
 
 #include <algorithm>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
+#include <valarray>
 #include <vector>
+#ifdef DEBUG
+#include <chrono>
+#include <ctime>
+#endif
 
-#include "transforms.hpp"
+#include <opencv2/core.hpp>
+#include <opencv2/core/cuda.hpp>
+#include <opencv2/core/ocl.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/ximgproc.hpp>
+
+#include "imageHelpers.hpp"
+
+void houghTransform(const std::string& = "./input.png", // input filename
+                    std::string = "", // output filename
+                    const bool& = true, // normalize each projection
+                    const bool& = true, // use harmonised colour scaling
+                    const bool& = false, // produce the full sinogram
+                    const std::string& = "off" // force the type of compute unit to use
+);
 
 class args {
 private:
@@ -66,6 +87,10 @@ unsigned short int hex2dec(std::string hex)
     ss >> dec;
     return dec;
 }
+
+
+
+
 
 int main(int argc, char* argv[])
 {
@@ -138,3 +163,238 @@ int main(int argc, char* argv[])
     
     return 0;
 }
+
+
+
+
+
+/* ==================================================
+ generate Hough transform
+ ================================================== */
+void houghTransform(const std::string& inputFilename,
+                    std::string outputFilename,
+                    const bool& normalize,
+                    const bool& harmonisedScaling,
+                    const bool& sinogram,
+                    const std::string& forceGPU)
+{
+    const computeType forceComputeType = (forceGPU == "CUDA") ? computeType::CUDA : ( (forceGPU == "OpenCL") ? computeType::OpenCL : ( (forceGPU == "CPU") ? computeType::CPU : computeType::unknown ) );
+    
+    /* ==================================================
+     read image file
+     ================================================== */
+    
+    std::string imageFiletype = "PNG";
+    std::valarray<unsigned short int> minOriginalPixelValue((unsigned short int)65535, 1);
+    std::valarray<unsigned short int> maxOriginalPixelValue((unsigned short int)0, 1);
+    
+    cv::Mat* loadedImage = new cv::Mat;
+    readImage(*loadedImage, inputFilename, imageFiletype, minOriginalPixelValue, maxOriginalPixelValue);
+    
+    unsigned int oCols = loadedImage->cols;
+    unsigned int oRows = loadedImage->rows;
+    auto oType = loadedImage->type();
+    
+    if (harmonisedScaling) {
+        minOriginalPixelValue.resize(loadedImage->channels(), minOriginalPixelValue.min());
+        maxOriginalPixelValue.resize(loadedImage->channels(), maxOriginalPixelValue.max());
+    }
+#ifdef DEBUG
+    std::cout << " · " << loadedImage->cols << "×" << loadedImage->rows << " " << imageFiletype << std::endl;
+    std::cout << " · " << loadedImage->channels() << " colour" << ((loadedImage->channels() != 1) ? "s" : "") << std::endl;
+    std::cout << " · colour range: ";
+    if (!harmonisedScaling) {
+        std::cout << "(";
+        for (auto channel=0; channel<loadedImage->channels(); channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << minOriginalPixelValue[channel] / 65535.0;
+        }
+        std::cout << ") – (";
+        for (auto channel=0; channel<loadedImage->channels(); channel++) {
+            if (channel) {
+                std::cout << ", ";
+            }
+            std::cout << maxOriginalPixelValue[channel] / 65535.0;
+        }
+        std::cout << ")";
+    } else {
+        std::cout << "(" << minOriginalPixelValue[0] / 65535.0 << " – " << maxOriginalPixelValue[0] / 65535.0 << ") (harmonised scaling)";
+    }
+    std::cout << std::endl << std::endl;
+#endif
+    
+    /* ==================================================
+     getting ready
+     ================================================== */
+#ifdef DEBUG
+    std::cout << "setting up…" << std::endl;
+#endif
+    const unsigned int resolution = std::max(oCols, oRows);
+    const computeType theComputeType = determineComputeType(forceComputeType, resolution);
+    cv::cuda::GpuMat* imageCUDA;
+    cv::UMat* imageOpenCL;
+    cv::Mat* imageCPU;
+    switch (theComputeType) {
+        case computeType::CUDA:
+        imageCUDA = new cv::cuda::GpuMat(*loadedImage);
+        break;
+        case computeType::OpenCL:
+        imageOpenCL = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ));
+        break;
+        case computeType::CPU: default:
+        imageCPU = new cv::Mat(*loadedImage);
+        break;
+    }
+    delete loadedImage;
+    // stretch the image into a perfect square
+    switch (theComputeType) {
+        case computeType::CUDA:
+        squarize(*imageCUDA, resolution, 0);
+        break;
+        case computeType::OpenCL:
+        squarize(*imageOpenCL, resolution, 0);
+        break;
+        case computeType::CPU: default:
+        squarize(*imageCPU, resolution, 0);
+        break;
+    }
+    
+    /* ==================================================
+     generate the Hough transform using the built-in OpenCV function
+     ================================================== */
+    cv::Mat outputData(resolution, resolution, oType, 0.0);
+    
+#ifdef DEBUG
+    std::cout << std::endl << "performing Hough Transform";
+    std::cout.flush();
+    auto startTime = std::chrono::system_clock::now();
+#endif
+    
+    if (theComputeType == computeType::CUDA) { // CUDA processing
+        cv::ximgproc::FastHoughTransform(*imageCUDA, outputData, outputData.depth(), cv::ximgproc::ARO_315_135, cv::ximgproc::FHT_ADD, cv::ximgproc::HDO_DESKEW);
+        delete imageCUDA;
+    } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
+        cv::ximgproc::FastHoughTransform(*imageOpenCL, outputData, outputData.depth(), cv::ximgproc::ARO_315_135, cv::ximgproc::FHT_ADD, cv::ximgproc::HDO_DESKEW);
+        delete imageOpenCL;
+    } else { // CPU processing
+        cv::ximgproc::FastHoughTransform(*imageCPU, outputData, outputData.depth(), cv::ximgproc::ARO_315_135, cv::ximgproc::FHT_ADD, cv::ximgproc::HDO_DESKEW);
+        delete imageCPU;
+    }
+    rowShift(outputData, 0.25, true);
+    quadraticRowSqueeze(outputData, 16.0 * (std::sqrt(2.0) - 1.0), 0.0, 1.0, 2.0);
+    if (true) {
+        cv::Mat tmpImage(outputData);
+        outputData.create(tmpImage.rows, tmpImage.cols, tmpImage.type());
+        cv::rotate(tmpImage, outputData, cv::ROTATE_90_COUNTERCLOCKWISE);
+        if (!sinogram) {
+            tmpImage = outputData(cv::Rect(0, (unsigned int) (0.25 * outputData.rows), outputData.cols, (unsigned int) (0.5 * outputData.rows))).clone();
+            outputData.create(tmpImage.rows, tmpImage.rows, tmpImage.type());
+            cv::resize(tmpImage, outputData, outputData.size(), 0, 0, cv::INTER_AREA);
+        }
+    }
+    
+#ifdef DEBUG
+    auto endTime = std::chrono::system_clock::now();
+    std::cout << "… done" << std::endl << std::endl;
+    std::cout << "time to compute Hough Transform: ";
+    std::chrono::duration<float> elapsedTime = endTime - startTime;
+    auto elapsedHours = std::chrono::duration_cast<std::chrono::hours>(elapsedTime).count();
+    if (elapsedHours < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedHours << ":";
+    auto elapsedMinutes = std::chrono::duration_cast<std::chrono::minutes>(elapsedTime).count() % 60;
+    if (elapsedMinutes < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedMinutes << ":";
+    auto elapsedSeconds = std::chrono::duration_cast<std::chrono::seconds>(elapsedTime).count() % 60;
+    if (elapsedSeconds < 10) {
+        std::cout << "0";
+    }
+    std::cout << elapsedSeconds << ".";
+    if (elapsedSeconds < 1) {
+        auto elapsedMicroseconds = std::chrono::duration_cast<std::chrono::microseconds>(elapsedTime).count() % 1000000;
+        if (elapsedMicroseconds < 100000) {
+            std::cout << "0";
+            if (elapsedMicroseconds < 10000) {
+                std::cout << "0";
+                if (elapsedMicroseconds < 1000) {
+                    std::cout << "0";
+                    if (elapsedMicroseconds < 100) {
+                        std::cout << "0";
+                        if (elapsedMicroseconds < 10) {
+                            std::cout << "0";
+                        }
+                    }
+                }
+            }
+        }
+        std::cout << elapsedMicroseconds;
+    } else {
+        auto elapsedMilliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsedTime).count() % 1000;
+        if (elapsedMilliseconds < 100) {
+            std::cout << "0";
+            if (elapsedMilliseconds < 10) {
+                std::cout << "0";
+            }
+        }
+        std::cout << elapsedMilliseconds;
+    }
+    std::cout << std::endl << std::endl;
+#endif
+    
+    /* ==================================================
+     normalize the output image
+     ================================================== */
+    if (normalize && !sinogram) {
+#ifdef DEBUG
+        std::cout << "normalizing the data…";
+        std::cout.flush();
+#endif
+        // considering each column to represent a projection along the rows of a rotate square, normalize with the proportional length of the intersected segment of the square
+        cv::Mat normalization = rotationNormalizationMatrix(outputData.rows, outputData.cols, outputData.type());
+        cv::Mat originalImage(outputData.clone());
+        cv::multiply(originalImage, normalization, outputData);
+#ifdef DEBUG
+        std::cout << " done" << std::endl;
+#endif
+    }
+    
+    
+    /* ==================================================
+     resize output image back to original dimensions
+     ================================================== */
+    if (outputData.cols != oCols || outputData.rows != oRows) {
+        cv::Mat tmpImage(outputData.clone());
+        outputData.create(oRows, oCols, tmpImage.type());
+        cv::resize(tmpImage, outputData, outputData.size(), 0, 0, cv::INTER_AREA);
+    }
+    
+    
+    /* ==================================================
+     write image file
+     ================================================== */
+    if (!outputFilename.length()) {
+        outputFilename = inputFilename;
+        std::size_t periodPosition = outputFilename.rfind(".");
+        if (periodPosition != std::string::npos && inputFilename.size() - 5 <= periodPosition) {
+            outputFilename = inputFilename.substr(0, periodPosition);
+        }
+        outputFilename += ".hough";
+        if (sinogram) {
+            outputFilename += "Sinogram";
+        }
+        if (imageFiletype == "TIF" || imageFiletype == "TIFF" || imageFiletype == "BIGTIFF") {
+            outputFilename += ".tiff";
+        } else if (outputData.channels() == 4 || imageFiletype == "JPEG" || imageFiletype == "JPG" || imageFiletype == "JBIG" || imageFiletype == "JP2" || imageFiletype == "JPC" || imageFiletype == "JNG" || imageFiletype == "MPEG" || imageFiletype == "MPG" || imageFiletype == "M2V") {
+            outputFilename += ".jpg";
+        } else  {
+            outputFilename += ".png";
+        }
+    }
+    writeImage(outputData, outputFilename, minOriginalPixelValue, maxOriginalPixelValue, harmonisedScaling);
+}
+

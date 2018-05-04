@@ -27,12 +27,6 @@
       location = "group:radon.cpp">
    </FileRef>
    <FileRef
-      location = "group:transforms.hpp">
-   </FileRef>
-   <FileRef
-      location = "group:transforms.cpp">
-   </FileRef>
-   <FileRef
       location = "group:imageHelpers.hpp">
    </FileRef>
    <FileRef

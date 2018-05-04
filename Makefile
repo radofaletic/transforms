@@ -1,7 +1,7 @@
 
 # Makefiles for Rado Faletic’s image transform routines
 #
-# Rado Faletič (rado.faletic@me.com), 18th April 2018
+# Rado Faletič (rado.faletic@me.com), 4th May 2018
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -34,7 +34,7 @@ endif
 
 endif
 
-OBJS = imageHelpers.o transforms.o
+OBJS = imageHelpers.o
 
 default: fourier hough radon
 
@@ -45,8 +45,6 @@ hough: $(OBJS)
 radon: $(OBJS)
 
 imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
-
-transforms.o: imageHelpers.hpp transforms.hpp transforms.cpp
 
 clean:
 	/bin/rm -f *.o fourier hough radon
