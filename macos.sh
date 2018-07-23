@@ -58,7 +58,7 @@ sudo make install;
 cd ..; rm -rf lcms2-2.9;
 
 # WebP
-# https://storage.googleapis.com/downloads.webmproject.org/releases/webp
+# http://downloads.webmproject.org/releases/webp
 curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.0.tar.gz;
 tar zxf libwebp-1.0.0.tar.gz; cd libwebp-1.0.0;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder; make;
@@ -76,20 +76,20 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.29/GraphicsMagick-1.3.29.tar.xz;
-tar Jxf GraphicsMagick-1.3.29.tar.xz; cd GraphicsMagick-1.3.29;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
+tar Jxf GraphicsMagick-1.3.30.tar.xz; cd GraphicsMagick-1.3.30;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static; make;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.29;
+cd ..; rm -rf GraphicsMagick-1.3.30;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.4.1; mv 3.4.1 opencv-3.4.1.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/3.4.1; mv 3.4.1 opencv_contrib-3.4.1.tar.gz;
-tar zxf opencv_contrib-3.4.1.tar.gz;
-tar zxf opencv-3.4.1.tar.gz; cd opencv-3.4.1; mkdir macos; cd macos;
-python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-3.4.1 .;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/3.4.2; mv 3.4.2 opencv-3.4.2.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/3.4.2; mv 3.4.2 opencv_contrib-3.4.2.tar.gz;
+tar zxf opencv_contrib-3.4.2.tar.gz;
+tar zxf opencv-3.4.2.tar.gz; cd opencv-3.4.2; mkdir macos; cd macos;
+python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-3.4.2 .;
 sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-3.4.1 opencv_contrib-3.4.1;
+cd ../..; rm -rf opencv-3.4.2 opencv_contrib-3.4.2;
 
 cd ..;
