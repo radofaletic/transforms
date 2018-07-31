@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 4th May 2018
+ Rado Faletič (rado.faletic@me.com), 31st July 2018
  */
 
 #include <algorithm>
@@ -24,7 +24,7 @@
 #include <opencv2/core/cuda.hpp>
 #include <opencv2/core/ocl.hpp>
 #include <opencv2/imgproc.hpp>
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
 #include <opencv2/cudaarithm.hpp>
 #include <opencv2/cudaimgproc.hpp>
 #endif
@@ -252,7 +252,7 @@ void fourierTransform(const std::string& inputFilename,
             cv::cuda::GpuMat* paddedChannel = new cv::cuda::GpuMat;
             const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
             const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
             cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
 #endif
             delete originalChannel;
@@ -260,11 +260,11 @@ void fourierTransform(const std::string& inputFilename,
             planes[0] = *paddedChannel;
             planes[1] = cv::cuda::GpuMat(paddedChannel->size(), paddedChannel->depth());
             cv::cuda::GpuMat* complexChannel = new cv::cuda::GpuMat;
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
             cv::cuda::merge(planes, *complexChannel);
 #endif
             delete paddedChannel;
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
             cv::cuda::dft(*complexChannel, *complexChannel);
             cv::cuda::split(*complexChannel, planes);
 #endif

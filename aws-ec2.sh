@@ -13,21 +13,9 @@ sudo reboot;
 sudo yum install git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib zlib-devel libpng libpng-devel libjpeg-turbo libjpeg-turbo-devel giflib giflib-devel bzip2 bzip2-devel lcms2 lcms2-devel freetype freetype-devel expat expat-devel libxml2 libxml2-devel xz xz-libs xz-devel libtiff libtiff-devel jbigkit jbigkit-libs jbigkit-devel libwebp libwebp-devel jasper jasper-libs jasper-devel;
 
 
-# create new ssh key
-ssh-keygen; # then need to copy ~/.ssh/id_rsa.pub to the Bitbucket console
-cat ~/.ssh/id_rsa.pub;
-
-
-#
-# at this point, you need to set up git, and pull the code down into the ~ec2-user home directory
-#
-git clone git@bitbucket.org:radofaletic/transforms;
-cd ~/transforms; mkdir libraries; cd libraries;
-
-
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
+wget --no-check-certificate https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
 tar Jxf GraphicsMagick-1.3.30.tar.xz; cd GraphicsMagick-1.3.30;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static; make; sudo make install;
 cd ..; rm -rf GraphicsMagick-1.3.30;
@@ -45,3 +33,15 @@ make -j5; sudo make install;
 cd ../..; rm -rf opencv-3.4.2 opencv_contrib-3.4.2;
 
 cd ..;
+
+
+# create new ssh key
+ssh-keygen; # then need to copy ~/.ssh/id_rsa.pub to the Bitbucket console
+cat ~/.ssh/id_rsa.pub;
+
+
+#
+# at this point, you need to set up git, and pull the code down into the ~ec2-user home directory
+#
+git clone git@bitbucket.org:radofaletic/transforms;
+cd ~/transforms;

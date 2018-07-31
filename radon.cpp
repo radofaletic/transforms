@@ -3,7 +3,7 @@
  
  A simple front-end for the radonTransform.cpp program.
  
- Rado Faletič (rado.faletic@me.com), 4th May 2018
+ Rado Faletič (rado.faletic@me.com), 31st July 2018
  */
 
 #include <algorithm>
@@ -24,7 +24,7 @@
 #include <opencv2/core/cuda.hpp>
 #include <opencv2/core/ocl.hpp>
 #include <opencv2/imgproc.hpp>
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
 #include <opencv2/cudaarithm.hpp>
 #include <opencv2/cudaimgproc.hpp>
 #include <opencv2/cudawarping.hpp>
@@ -319,12 +319,12 @@ void radonTransform(const std::string& inputFilename,
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                 cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
                 if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
                     cv::cuda::GpuMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                     cv::cuda::integral(image, integralImageGPU);
 #endif
                     cv::Mat integralImage(integralImageGPU.col(resolution - 1));
@@ -354,14 +354,14 @@ void radonTransform(const std::string& inputFilename,
                     switch (image.channels()) {
                         case 4:
                         for (auto row=0; row<(resolution - 1); row++) {
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                             outputData.at<cv::Vec4f>(row, angle) = cv::cuda::sum(image.row(row));
 #endif
                         }
                         break;
                         case 3:
                         for (auto row=0; row<(resolution - 1); row++) {
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                             const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
                             outputData.at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
 #endif
@@ -369,7 +369,7 @@ void radonTransform(const std::string& inputFilename,
                         break;
                         case 2:
                         for (auto row=0; row<(resolution - 1); row++) {
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                             const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
                             outputData.at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
 #endif
@@ -377,7 +377,7 @@ void radonTransform(const std::string& inputFilename,
                         break;
                         case 1: default:
                         for (auto row=0; row<(resolution - 1); row++) {
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                             outputData.at<float>(row, angle) = (float)cv::cuda::sum(image.row(row))[0];
 #endif
                         }

@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 16th April 2018
+ Rado Faletič (rado.faletic@me.com), 31st July 2018
  */
 
 
@@ -22,7 +22,7 @@
 #include <opencv2/core/ocl.hpp>
 #include <opencv2/core/cuda.hpp>
 #include <opencv2/imgproc.hpp>
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
 #include <opencv2/cudaimgproc.hpp>
 #endif
 #include <Magick++.h>
@@ -591,14 +591,14 @@ void squarize(cv::OutputArray& image,
 #ifdef DEBUG
                 std::cout << " down to " << newSize << "×" << newSize;
 #endif
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                 cv::cuda::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_AREA);
 #endif
             } else {
 #ifdef DEBUG
                 std::cout << " up to " << newSize << "×" << newSize;
 #endif
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                 cv::cuda::resize(tmpImage, originalImage, originalImage.size(), 0, 0, cv::INTER_CUBIC);
 #endif
             }
@@ -613,7 +613,7 @@ void squarize(cv::OutputArray& image,
                 cv::cuda::GpuMat tmpImage(originalImage.clone());
                 image.create(originalImage.rows + padding + padding, originalImage.cols + padding + padding, originalImage.type());
                 originalImage = image.getGpuMat();
-#ifdef USE_CUDA
+#ifdef HAVE_CUDA
                 cv::cuda::copyMakeBorder(tmpImage, originalImage, padding, padding, padding, padding, cv::BORDER_CONSTANT, 0.0);
 #endif
 #ifdef DEBUG
