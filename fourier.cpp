@@ -1,9 +1,9 @@
 /*
  fourier.cpp
  
- A simple front-end for the radonTransform.cpp program.
+ Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 31st July 2018
+ Rado Faletič (rado.faletic@me.com), 1st August 2018
  */
 
 #include <algorithm>
@@ -246,16 +246,21 @@ void fourierTransform(const std::string& inputFilename,
     auto startTime = std::chrono::system_clock::now();
 #endif
     if (theComputeType == computeType::CUDA) { // CUDA processing
-        for (auto c=0; c<loadedImage->channels(); c++) {
-            cv::cuda::GpuMat* originalChannel = new cv::cuda::GpuMat;
-            cv::extractChannel(*loadedImage, *originalChannel, c);
+        cv::cuda::GpuMat* loadedGImage = new cv::cuda::GpuMat(loadedImage->clone());
+        delete loadedImage;
+        std::vector< cv::cuda::GpuMat > loadedImages;
+#ifdef HAVE_CUDA
+        cv::cuda::split(*loadedGImage, loadedImages);
+#endif
+        delete loadedGImage;
+        for (auto c=0; c<loadedImages.size(); c++) {
+            cv::cuda::GpuMat* originalChannel = &(loadedImages[c]);
             cv::cuda::GpuMat* paddedChannel = new cv::cuda::GpuMat;
             const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
             const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
 #ifdef HAVE_CUDA
             cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
 #endif
-            delete originalChannel;
             std::vector< cv::cuda::GpuMat > planes(2);
             planes[0] = *paddedChannel;
             planes[1] = cv::cuda::GpuMat(paddedChannel->size(), paddedChannel->depth());
@@ -294,9 +299,11 @@ void fourierTransform(const std::string& inputFilename,
             tmp.copyTo(q2);
         }
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
-        for (auto c=0; c<loadedImage->channels(); c++) {
+        cv::UMat* loadedUImage = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ).clone());
+        delete loadedImage;
+        for (auto c=0; c<loadedUImage->channels(); c++) {
             cv::UMat* originalChannel = new cv::UMat;
-            cv::extractChannel(*loadedImage, *originalChannel, c);
+            cv::extractChannel(*loadedUImage, *originalChannel, c);
             cv::UMat* paddedChannel = new cv::UMat;
             const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
             const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
@@ -314,7 +321,7 @@ void fourierTransform(const std::string& inputFilename,
             if (normalize) {
                 cv::magnitude(planes[0], planes[1], output);
             } else {
-                output = planes[0].getMat(cv::ACCESS_RW).clone();
+                output = planes[0].getMat(cv::ACCESS_READ).clone();
             }
             if (logScale) {
                 output += 1.0;
@@ -335,6 +342,7 @@ void fourierTransform(const std::string& inputFilename,
             q2.copyTo(q1);
             tmp.copyTo(q2);
         }
+        delete loadedUImage;
     } else { // CPU processing
         for (auto c=0; c<loadedImage->channels(); c++) {
             cv::Mat* originalChannel = new cv::Mat;
@@ -376,8 +384,8 @@ void fourierTransform(const std::string& inputFilename,
             q2.copyTo(q1);
             (planes[1]).copyTo(q2);
         }
+        delete loadedImage;
     }
-    delete loadedImage;
     cv::merge(*outputs, outputData);
     delete outputs;
 #ifdef DEBUG

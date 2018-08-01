@@ -811,7 +811,7 @@ void rowShift(cv::OutputArray& image,
 /*
  By considering each quarter of the image’s rows, squeeze the row by an amount according to the quadratic of the position from the quarter row.
  This function can be used to recify the skewing that is present in OpenCV’s FastHoughTransform function.
-    y = a × x² + b × x
+ y = a × x² + b × x
  */
 void quadraticRowSqueeze(cv::OutputArray& image,
                          const double& a,

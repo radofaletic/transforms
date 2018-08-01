@@ -1,9 +1,9 @@
 /*
  hough.cpp
  
- A simple front-end for the houghTransform.cpp program.
+ Perform a customised multi-channel Hough Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 4th May 2018
+ Rado Faletič (rado.faletic@me.com), 1st August 2018
  */
 
 #include <algorithm>
@@ -238,27 +238,27 @@ void houghTransform(const std::string& inputFilename,
     cv::Mat* imageCPU;
     switch (theComputeType) {
         case computeType::CUDA:
-        imageCUDA = new cv::cuda::GpuMat(*loadedImage);
-        break;
+            imageCUDA = new cv::cuda::GpuMat(*loadedImage);
+            break;
         case computeType::OpenCL:
-        imageOpenCL = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ));
-        break;
+            imageOpenCL = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ));
+            break;
         case computeType::CPU: default:
-        imageCPU = new cv::Mat(*loadedImage);
-        break;
+            imageCPU = new cv::Mat(*loadedImage);
+            break;
     }
     delete loadedImage;
     // stretch the image into a perfect square
     switch (theComputeType) {
         case computeType::CUDA:
-        squarize(*imageCUDA, resolution, 0);
-        break;
+            squarize(*imageCUDA, resolution, 0);
+            break;
         case computeType::OpenCL:
-        squarize(*imageOpenCL, resolution, 0);
-        break;
+            squarize(*imageOpenCL, resolution, 0);
+            break;
         case computeType::CPU: default:
-        squarize(*imageCPU, resolution, 0);
-        break;
+            squarize(*imageCPU, resolution, 0);
+            break;
     }
     
     /* ==================================================
