@@ -262,7 +262,8 @@ void radonTransform(const std::string& inputFilename,
     }
     const unsigned int iResolution = (sinogram) ? std::floor(0.5 * std::max(oCols, oRows)) : std::max(oCols, oRows);
     const unsigned int padding = (sinogram) ? std::ceil(0.25 * std::max(oCols, oRows)) : 0;
-    const computeType theComputeType = determineComputeType(forceComputeType, std::max(iResolution + padding + padding, std::max(oCols, oRows)));
+    unsigned int nDevices = 1;
+    const computeType theComputeType = determineComputeType(forceComputeType, std::max(iResolution + padding + padding, std::max(oCols, oRows)), nDevices);
     cv::cuda::GpuMat* imageCUDA;
     cv::UMat* imageOpenCL;
     cv::Mat* imageCPU;
@@ -316,6 +317,7 @@ void radonTransform(const std::string& inputFilename,
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
+                cv::cuda::setDevice(angle%nDevices);
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));

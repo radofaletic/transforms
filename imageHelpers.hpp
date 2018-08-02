@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 16th April 2018
+ Rado Faletič (rado.faletic@me.com), 2nd August 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -19,8 +19,9 @@
 enum class computeType { unknown, CPU, OpenCL, CUDA };
 
 
-const computeType determineComputeType(const computeType& = computeType::unknown, // force a particular compute type
-                                       const unsigned int& = 0 // max row/column size of image to check
+const computeType determineComputeType(const computeType&, // force a particular compute type
+                                       const unsigned int&, // max row/column size of image to check
+                                       unsigned int& // number of devices
 );
 
 void readImage(cv::Mat&,

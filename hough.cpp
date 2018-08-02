@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Hough Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 1st August 2018
+ Rado Faletič (rado.faletic@me.com), 2nd August 2018
  */
 
 #include <algorithm>
@@ -232,7 +232,8 @@ void houghTransform(const std::string& inputFilename,
     std::cout << "setting up…" << std::endl;
 #endif
     const unsigned int resolution = std::max(oCols, oRows);
-    const computeType theComputeType = determineComputeType(forceComputeType, resolution);
+    unsigned int nDevices = 1;
+    const computeType theComputeType = determineComputeType(forceComputeType, resolution, nDevices);
     cv::cuda::GpuMat* imageCUDA;
     cv::UMat* imageOpenCL;
     cv::Mat* imageCPU;
