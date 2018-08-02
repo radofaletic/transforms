@@ -318,7 +318,7 @@ void radonTransform(const std::string& inputFilename,
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
-                cv::cuda::GpuMat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
+                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
                 cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
 #endif
