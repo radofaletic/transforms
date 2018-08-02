@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 31st July 2018
+ Rado Faletič (rado.faletic@me.com), 2nd August 2018
  */
 
 
@@ -23,6 +23,7 @@
 #include <opencv2/core/cuda.hpp>
 #include <opencv2/imgproc.hpp>
 #ifdef HAVE_CUDA
+#include <opencv2/cudaarithm.hpp>
 #include <opencv2/cudaimgproc.hpp>
 #endif
 #include <Magick++.h>
