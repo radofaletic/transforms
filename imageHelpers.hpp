@@ -21,7 +21,7 @@ enum class computeType { unknown, CPU, OpenCL, CUDA };
 
 const computeType determineComputeType(const computeType&, // force a particular compute type
                                        const unsigned int&, // max row/column size of image to check
-                                       unsigned int& // number of devices
+                                       std::vector<int>& // device numbers, for GPU purposes
 );
 
 void readImage(cv::Mat&,

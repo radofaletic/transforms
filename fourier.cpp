@@ -231,8 +231,8 @@ void fourierTransform(const std::string& inputFilename,
     std::cout << "setting up…" << std::endl;
 #endif
     const unsigned int resolution = std::max(oCols, oRows);
-    unsigned int nDevices = 1;
-    const computeType theComputeType = determineComputeType(forceComputeType, resolution, nDevices);
+    std::vector<int> devices;
+    const computeType theComputeType = determineComputeType(forceComputeType, resolution, devices);
     
     
     /* ==================================================

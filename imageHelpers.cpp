@@ -38,18 +38,18 @@
 /*
  either set or determine the compute type, and return the value
  */
-const computeType determineComputeType(const computeType& setComputeType, const unsigned int& resolution, unsigned int& nDevices)
+const computeType determineComputeType(const computeType& setComputeType, const unsigned int& resolution, std::vector<int>& devices)
 {
     computeType theComputeType = computeType::CPU;
     
     if (cv::cuda::getCudaEnabledDeviceCount() > 0 && (setComputeType == computeType::unknown || setComputeType == computeType::CUDA)) {
         theComputeType = computeType::CUDA;
 #ifdef DEBUG
-        nDevices = cv::cuda::getCudaEnabledDeviceCount();
+        const auto nDevices = cv::cuda::getCudaEnabledDeviceCount();
         std::cout << "Using " << nDevices << "× device" << ((nDevices > 1) ? "s" : "") << ":" << std::endl;
         for (auto i=0; i<nDevices; i++) {
             cv::cuda::printShortCudaDeviceInfo(i);
-            std::cout << std::endl;
+            devices.push_back(i);
         }
 #endif
     } else if (cv::ocl::haveOpenCL() && (setComputeType == computeType::unknown || setComputeType == computeType::OpenCL)) {
