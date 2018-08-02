@@ -273,23 +273,21 @@ void fourierTransform(const std::string& inputFilename,
             cv::cuda::dft(*complexChannel, *complexChannel);
             cv::cuda::split(*complexChannel, planes);
 #endif
-            cv::Mat output;
             if (normalize) {
-                cv::magnitude(planes[0], planes[1], output);
+                cv::magnitude(planes[0], planes[1], (*outputs)[c]);
             } else {
-                output = cv::Mat(planes[0]);
+                (*outputs)[c] = cv::Mat(planes[0]);
             }
             if (logScale) {
-                output += 1.0;
-                cv::log(output, output);
+                (*outputs)[c] += 1.0;
+                cv::log((*outputs)[c], (*outputs)[c]);
             }
-            (*outputs)[c] = output;
-            const unsigned int cCols = output.cols / 2;
-            const unsigned int cRows = output.rows / 2;
-            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
-            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
-            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
-            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            const unsigned int cCols = ((*outputs)[c]).cols / 2;
+            const unsigned int cRows = ((*outputs)[c]).rows / 2;
+            cv::Mat q0(((*outputs)[c]), cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(((*outputs)[c]), cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(((*outputs)[c]), cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(((*outputs)[c]), cv::Rect(cCols, cRows, cCols, cRows));
             cv::Mat tmp;
             q0.copyTo(tmp);
             q3.copyTo(q0);
@@ -317,23 +315,21 @@ void fourierTransform(const std::string& inputFilename,
             delete paddedChannel;
             cv::dft(*complexChannel, *complexChannel);
             cv::split(*complexChannel, planes);
-            cv::Mat output;
             if (normalize) {
-                cv::magnitude(planes[0], planes[1], output);
+                cv::magnitude(planes[0], planes[1], (*outputs)[c]);
             } else {
-                output = planes[0].getMat(cv::ACCESS_READ).clone();
+                (*outputs)[c] = planes[0].getMat(cv::ACCESS_READ).clone();
             }
             if (logScale) {
-                output += 1.0;
-                cv::log(output, output);
+                (*outputs)[c] += 1.0;
+                cv::log((*outputs)[c], (*outputs)[c]);
             }
-            (*outputs)[c] = output;
-            const unsigned int cCols = output.cols / 2;
-            const unsigned int cRows = output.rows / 2;
-            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
-            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
-            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
-            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            const unsigned int cCols = ((*outputs)[c]).cols / 2;
+            const unsigned int cRows = ((*outputs)[c]).rows / 2;
+            cv::Mat q0(((*outputs)[c]), cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(((*outputs)[c]), cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(((*outputs)[c]), cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(((*outputs)[c]), cv::Rect(cCols, cRows, cCols, cRows));
             cv::Mat tmp;
             q0.copyTo(tmp);
             q3.copyTo(q0);
@@ -360,23 +356,21 @@ void fourierTransform(const std::string& inputFilename,
             delete paddedChannel;
             cv::dft(*complexChannel, *complexChannel);
             cv::split(*complexChannel, planes);
-            cv::Mat output;
             if (normalize) {
-                cv::magnitude(planes[0], planes[1], output);
+                cv::magnitude(planes[0], planes[1], (*outputs)[c]);
             } else {
-                output = planes[0];
+                (*outputs)[c] = planes[0];
             }
             if (logScale) {
-                output += 1.0;
-                cv::log(output, output);
+                (*outputs)[c] += 1.0;
+                cv::log((*outputs)[c], (*outputs)[c]);
             }
-            (*outputs)[c] = output;
-            const unsigned int cCols = output.cols / 2;
-            const unsigned int cRows = output.rows / 2;
-            cv::Mat q0(output, cv::Rect(0, 0, cCols, cRows));
-            cv::Mat q1(output, cv::Rect(cCols, 0, cCols, cRows));
-            cv::Mat q2(output, cv::Rect(0, cRows, cCols, cRows));
-            cv::Mat q3(output, cv::Rect(cCols, cRows, cCols, cRows));
+            const unsigned int cCols = ((*outputs)[c]).cols / 2;
+            const unsigned int cRows = ((*outputs)[c]).rows / 2;
+            cv::Mat q0(((*outputs)[c]), cv::Rect(0, 0, cCols, cRows));
+            cv::Mat q1(((*outputs)[c]), cv::Rect(cCols, 0, cCols, cRows));
+            cv::Mat q2(((*outputs)[c]), cv::Rect(0, cRows, cCols, cRows));
+            cv::Mat q3(((*outputs)[c]), cv::Rect(cCols, cRows, cCols, cRows));
             q0.copyTo(planes[1]);
             q3.copyTo(q0);
             (planes[1]).copyTo(q3);
