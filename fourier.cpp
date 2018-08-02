@@ -270,11 +270,13 @@ void fourierTransform(const std::string& inputFilename,
 #endif
             delete paddedChannel;
 #ifdef HAVE_CUDA
-            cv::cuda::dft(*complexChannel, *complexChannel);
+            cv::cuda::dft(*complexChannel, *complexChannel, complexChannel->size());
             cv::cuda::split(*complexChannel, planes);
 #endif
             if (normalize) {
-                cv::magnitude(planes[0], planes[1], (*outputs)[c]);
+#ifdef HAVE_CUDA
+                cv::cuda::magnitude(planes[0], planes[1], (*outputs)[c]);
+#endif
             } else {
                 (*outputs)[c] = cv::Mat(planes[0]);
             }
