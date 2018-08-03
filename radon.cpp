@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 1st August 2018
+ Rado Faletič (rado.faletic@me.com), 3rd August 2018
  */
 
 #include <algorithm>
@@ -268,13 +268,10 @@ void radonTransform(const std::string& inputFilename,
     cv::UMat* imageOpenCL;
     cv::Mat* imageCPU;
     switch (theComputeType) {
-        case computeType::CUDA:
-            imageCUDA = new cv::cuda::GpuMat(*loadedImage);
-            break;
         case computeType::OpenCL:
             imageOpenCL = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ));
             break;
-        case computeType::CPU: default:
+        case computeType::CPU: case computeType::CUDA: default:
             imageCPU = new cv::Mat(*loadedImage);
             break;
     }
@@ -282,7 +279,10 @@ void radonTransform(const std::string& inputFilename,
     // stretch the image into a perfect square, and add padding if we are producing the full sinogram
     switch (theComputeType) {
         case computeType::CUDA:
+            imageCUDA = new cv::cuda::GpuMat(*imageCPU);
             squarize(*imageCUDA, iResolution, padding);
+            imageCUDA->download(*imageCPU);
+            delete imageCUDA;
             break;
         case computeType::OpenCL:
             squarize(*imageOpenCL, iResolution, padding);
@@ -318,6 +318,7 @@ void radonTransform(const std::string& inputFilename,
             for (auto angle=range.start; angle<range.end; angle++) {
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 cv::cuda::setDevice(devices[angle%devices.size()]);
+                imageCUDA = new cv::cuda::GpuMat(*imageCPU);
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
@@ -401,9 +402,9 @@ void radonTransform(const std::string& inputFilename,
                     std::cout.flush();
                 }
 #endif
+                delete imageCUDA;
             }
         });
-        delete imageCUDA;
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
