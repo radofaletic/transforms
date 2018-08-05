@@ -247,26 +247,21 @@ void fourierTransform(const std::string& inputFilename,
     auto startTime = std::chrono::system_clock::now();
 #endif
     if (theComputeType == computeType::CUDA) { // CUDA processing
-        cv::cuda::resetDevice();
-        cv::cuda::Stream stream0;
-        cv::cuda::GpuMat* loadedCUDAimage = new cv::cuda::GpuMat();
-        loadedCUDAimage->upload(*loadedImage, stream0);
-        stream0.waitForCompletion();
-        delete loadedImage;
-        std::vector< cv::cuda::GpuMat > extractedChannels(loadedImage->channels());
-#ifdef HAVE_CUDA
-        cv::cuda::split(*loadedCUDAimage, extractedChannels);
-#endif
-        cv::parallel_for_(cv::Range(0, extractedChannels.size()), [&](const cv::Range& range){
+        cv::parallel_for_(cv::Range(0, loadedImage->channels()), [&](const cv::Range& range){
             for (auto c=range.start; c<range.end; c++) {
                 cv::cuda::Stream stream;
-                cv::cuda::GpuMat* originalChannel = &(extractedChannels[c]);
+                cv::Mat* extractedChannel = new cv::Mat;
+                cv::extractChannel(*loadedImage, *extractedChannel, c);
+                cv::cuda::GpuMat* originalChannel = new cv::cuda::GpuMat;
+                originalChannel->upload(*extractedChannel, stream);
+                delete extractedChannel;
                 cv::cuda::GpuMat* paddedChannel = new cv::cuda::GpuMat;
                 const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
                 const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
 #ifdef HAVE_CUDA
                 cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0, stream);
 #endif
+                delete originalChannel;
                 std::vector< cv::cuda::GpuMat > planes(2);
                 planes[0] = *paddedChannel;
                 planes[1] = cv::cuda::GpuMat(paddedChannel->size(), paddedChannel->depth());
@@ -290,7 +285,7 @@ void fourierTransform(const std::string& inputFilename,
                 }
                 if (logScale) {
 #ifdef HAVE_CUDA
-                    cv::cuda::add(*output, 1.0, *output, stream);
+                    cv::cuda::add(*output, 1.0, *output, cv::noArray, -1, stream);
                     cv::cuda::log(*output, *output, stream);
 #endif
                 }
@@ -311,6 +306,7 @@ void fourierTransform(const std::string& inputFilename,
                 delete output;
             }
         });
+        delete loadedImage;
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
         cv::UMat* loadedUImage = new cv::UMat(loadedImage->getUMat(cv::ACCESS_READ).clone());
         delete loadedImage;
