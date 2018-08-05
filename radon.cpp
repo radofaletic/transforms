@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 3rd August 2018
+ Rado Faletič (rado.faletic@me.com), 5th August 2018
  */
 
 #include <algorithm>
@@ -314,6 +314,7 @@ void radonTransform(const std::string& inputFilename,
 #endif
     
     if (theComputeType == computeType::CUDA) { // CUDA processing
+        cv::cuda::resetDevice();
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image

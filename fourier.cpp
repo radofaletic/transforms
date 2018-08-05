@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 3rd August 2018
+ Rado Faletič (rado.faletic@me.com), 5th August 2018
  */
 
 #include <algorithm>
@@ -247,6 +247,7 @@ void fourierTransform(const std::string& inputFilename,
     auto startTime = std::chrono::system_clock::now();
 #endif
     if (theComputeType == computeType::CUDA) { // CUDA processing
+        cv::cuda::resetDevice();
         cv::parallel_for_(cv::Range(0, loadedImage->channels()), [&](const cv::Range& range){
             for (auto c=range.start; c<range.end; c++) {
                 cv::cuda::setDevice(devices[c%devices.size()]);
