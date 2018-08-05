@@ -248,7 +248,10 @@ void fourierTransform(const std::string& inputFilename,
 #endif
     if (theComputeType == computeType::CUDA) { // CUDA processing
         cv::cuda::resetDevice();
-        cv::cuda::GpuMat* loadedCUDAimage = new cv::cuda::GpuMat(*loadedImage);
+        cv::cuda::Stream stream0;
+        cv::cuda::GpuMat* loadedCUDAimage = new cv::cuda::GpuMat();
+        loadedCUDAimage->upload(*loadedImage, stream0);
+        stream0.waitForCompletion();
         delete loadedImage;
         std::vector< cv::cuda::GpuMat > extractedChannels(loadedImage->channels());
 #ifdef HAVE_CUDA
@@ -256,38 +259,39 @@ void fourierTransform(const std::string& inputFilename,
 #endif
         cv::parallel_for_(cv::Range(0, extractedChannels.size()), [&](const cv::Range& range){
             for (auto c=range.start; c<range.end; c++) {
+                cv::cuda::Stream stream;
                 cv::cuda::GpuMat* originalChannel = &(extractedChannels[c]);
                 cv::cuda::GpuMat* paddedChannel = new cv::cuda::GpuMat;
                 const unsigned int pRows = cv::getOptimalDFTSize(originalChannel->rows);
                 const unsigned int pCols = cv::getOptimalDFTSize(originalChannel->cols);
 #ifdef HAVE_CUDA
-                cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0);
+                cv::cuda::copyMakeBorder(*originalChannel, *paddedChannel, 0, pRows - originalChannel->rows, 0, pCols - originalChannel->cols, cv::BORDER_CONSTANT, 0.0, stream);
 #endif
                 std::vector< cv::cuda::GpuMat > planes(2);
                 planes[0] = *paddedChannel;
                 planes[1] = cv::cuda::GpuMat(paddedChannel->size(), paddedChannel->depth());
                 cv::cuda::GpuMat* complexChannel = new cv::cuda::GpuMat;
 #ifdef HAVE_CUDA
-                cv::cuda::merge(planes, *complexChannel);
+                cv::cuda::merge(planes, *complexChannel, stream);
 #endif
                 delete paddedChannel;
 #ifdef HAVE_CUDA
-                cv::cuda::dft(*complexChannel, *complexChannel, complexChannel->size());
-                cv::cuda::split(*complexChannel, planes);
+                cv::cuda::dft(*complexChannel, *complexChannel, complexChannel->size(), 0, stream);
+                cv::cuda::split(*complexChannel, planes, stream);
                 delete complexChannel;
 #endif
                 cv::cuda::GpuMat* output = new cv::cuda::GpuMat;
                 if (normalize) {
 #ifdef HAVE_CUDA
-                    cv::cuda::magnitude(planes[0], planes[1], *output);
+                    cv::cuda::magnitude(planes[0], planes[1], *output, stream);
 #endif
                 } else {
                     *output = planes[0];
                 }
                 if (logScale) {
 #ifdef HAVE_CUDA
-                    cv::cuda::add(*output, 1.0, *output);
-                    cv::cuda::log(*output, *output);
+                    cv::cuda::add(*output, 1.0, *output, stream);
+                    cv::cuda::log(*output, *output, stream);
 #endif
                 }
                 const unsigned int cCols = output->cols / 2;
@@ -303,7 +307,7 @@ void fourierTransform(const std::string& inputFilename,
                 q1.copyTo(tmp);
                 q2.copyTo(q1);
                 tmp.copyTo(q2);
-                output->download((*outputs)[c]);
+                output->download((*outputs)[c], stream);
                 delete output;
             }
         });
