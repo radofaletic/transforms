@@ -264,7 +264,7 @@ void radonTransform(const std::string& inputFilename,
     const unsigned int padding = (sinogram) ? std::ceil(0.25 * std::max(oCols, oRows)) : 0;
     std::vector<int> devices;
     const computeType theComputeType = determineComputeType(forceComputeType, std::max(iResolution + padding + padding, std::max(oCols, oRows)), devices);
-    cv::cuda::GpuMat* imageCUDA;
+    //cv::cuda::GpuMat* imageCUDA;
     cv::UMat* imageOpenCL;
     cv::Mat* imageCPU;
     switch (theComputeType) {
@@ -277,17 +277,17 @@ void radonTransform(const std::string& inputFilename,
     }
     delete loadedImage;
     // stretch the image into a perfect square, and add padding if we are producing the full sinogram
-    switch (theComputeType) {
+    switch (theComputeType) {/*
         case computeType::CUDA:
             imageCUDA = new cv::cuda::GpuMat(*imageCPU);
             squarize(*imageCUDA, iResolution, padding);
             imageCUDA->download(*imageCPU);
             delete imageCUDA;
-            break;
+            break;*/
         case computeType::OpenCL:
             squarize(*imageOpenCL, iResolution, padding);
             break;
-        case computeType::CPU: default:
+        case computeType::CPU: case computeType::CUDA: default:
             squarize(*imageCPU, iResolution, padding);
             break;
     }
@@ -314,22 +314,24 @@ void radonTransform(const std::string& inputFilename,
 #endif
     
     if (theComputeType == computeType::CUDA) { // CUDA processing
-        cv::cuda::resetDevice();
+        //cv::cuda::resetDevice();
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
-                cv::cuda::setDevice(devices[angle%devices.size()]);
-                imageCUDA = new cv::cuda::GpuMat(*imageCPU);
+                //cv::cuda::setDevice(devices[angle%devices.size()]);
+                cv::cuda::Stream stream;
+                cv::cuda::GpuMat* imageCUDA = new cv::cuda::GpuMat();
+                imageCUDA->upload(*imageCPU, stream);
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
-                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT);
+                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT, stream);
 #endif
                 if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
                     cv::cuda::GpuMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);
 #ifdef HAVE_CUDA
-                    cv::cuda::integral(image, integralImageGPU);
+                    cv::cuda::integral(image, integralImageGPU, stream);
 #endif
                     cv::Mat integralImage(integralImageGPU.col(resolution - 1));
                     switch (integralImage.channels()) {

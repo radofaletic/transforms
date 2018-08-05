@@ -285,7 +285,7 @@ void fourierTransform(const std::string& inputFilename,
                 }
                 if (logScale) {
 #ifdef HAVE_CUDA
-                    cv::cuda::add(*output, 1.0, *output, cv::noArray, -1, stream);
+                    cv::cuda::add(*output, 1.0, *output, cv::noArray(), -1, stream);
                     cv::cuda::log(*output, *output, stream);
 #endif
                 }
