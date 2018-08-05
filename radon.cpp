@@ -326,7 +326,7 @@ void radonTransform(const std::string& inputFilename,
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
-                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT, stream);
+                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT, 0.0, stream);
 #endif
                 if (false) { // unfortunately, cv::cuda::integral is currently only implemented for CV_8UC1 images, so we can’t use it on CV_32FC3 images
                     cv::cuda::GpuMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);

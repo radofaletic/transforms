@@ -249,6 +249,7 @@ void fourierTransform(const std::string& inputFilename,
     if (theComputeType == computeType::CUDA) { // CUDA processing
         cv::parallel_for_(cv::Range(0, loadedImage->channels()), [&](const cv::Range& range){
             for (auto c=range.start; c<range.end; c++) {
+                //cv::cuda::setDevice(devices[c%devices.size()]);
                 cv::cuda::Stream stream;
                 cv::Mat* extractedChannel = new cv::Mat;
                 cv::extractChannel(*loadedImage, *extractedChannel, c);
