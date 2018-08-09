@@ -27,6 +27,9 @@
       location = "group:radon.cpp">
    </FileRef>
    <FileRef
+      location = "group:backprojection.cpp">
+   </FileRef>
+   <FileRef
       location = "group:imageHelpers.hpp">
    </FileRef>
    <FileRef

@@ -116,8 +116,8 @@ int main(int argc, char* argv[])
             std::cout << "by Rado Faletič 2017–2018" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
-            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
-            std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input image file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
+            std::cout << "--output=<outputfile>" << std::endl << "\tthe output image file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalize=<on|off>" << std::endl << "\tnormalize the complex Fourier result (“" << (!normalize ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;

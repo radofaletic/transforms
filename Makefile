@@ -36,7 +36,7 @@ endif
 
 OBJS = imageHelpers.o
 
-default: fourier hough radon
+default: fourier hough radon backprojection
 
 fourier: $(OBJS)
 
@@ -44,7 +44,11 @@ hough: $(OBJS)
 
 radon: $(OBJS)
 
+backprojection: $(OBJS)
+
+back: backprojection
+
 imageHelpers.o: imageHelpers.hpp imageHelpers.cpp
 
 clean:
-	/bin/rm -f *.o fourier hough radon
+	/bin/rm -f *.o fourier hough radon backprojection

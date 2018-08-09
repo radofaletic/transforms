@@ -119,8 +119,8 @@ int main(int argc, char* argv[])
             std::cout << "by Rado Faletič 2017–2018" << std::endl;
             std::cout << "usage: " << argv[0] << " file [options] " << std::endl << std::endl;
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
-            std::cout << "--input=<inputfile>" << std::endl << "\tthe input PNG file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
-            std::cout << "--output=<outputfile>" << std::endl << "\tthe output PNG file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
+            std::cout << "--input=<inputfile>" << std::endl << "\tthe input image file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
+            std::cout << "--output=<outputfile>" << std::endl << "\tthe output image file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalize=<on|off>" << std::endl << "\tnormalize the projections (“" << (!normalize ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
             std::cout << "--sinogram" << std::endl << "\tkeep the full width of projection data (“" << (sinogram ? "on" : "off") << "”), turns off “normalize”" << std::endl;
@@ -264,7 +264,6 @@ void radonTransform(const std::string& inputFilename,
     const unsigned int padding = (sinogram) ? std::ceil(0.25 * std::max(oCols, oRows)) : 0;
     std::vector<int> devices;
     const computeType theComputeType = determineComputeType(forceComputeType, std::max(iResolution + padding + padding, std::max(oCols, oRows)), devices);
-    //cv::cuda::GpuMat* imageCUDA;
     cv::UMat* imageOpenCL;
     cv::Mat* imageCPU;
     switch (theComputeType) {
@@ -277,13 +276,7 @@ void radonTransform(const std::string& inputFilename,
     }
     delete loadedImage;
     // stretch the image into a perfect square, and add padding if we are producing the full sinogram
-    switch (theComputeType) {/*
-        case computeType::CUDA:
-            imageCUDA = new cv::cuda::GpuMat(*imageCPU);
-            squarize(*imageCUDA, iResolution, padding);
-            imageCUDA->download(*imageCPU);
-            delete imageCUDA;
-            break;*/
+    switch (theComputeType) {
         case computeType::OpenCL:
             squarize(*imageOpenCL, iResolution, padding);
             break;
@@ -324,7 +317,7 @@ void radonTransform(const std::string& inputFilename,
                 imageCUDA->upload(*imageCPU, stream);
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
-                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
+                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
                 cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT, 0.0, stream);
 #endif
@@ -415,7 +408,7 @@ void radonTransform(const std::string& inputFilename,
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::UMat image(resolution, resolution, imageOpenCL->type(), 0.0);
-                cv::UMat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
+                cv::UMat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
                 cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
                 cv::UMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);
                 cv::integral(image, integralImageGPU, CV_32F);
@@ -466,7 +459,7 @@ void radonTransform(const std::string& inputFilename,
                 // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::Mat image(resolution, resolution, imageCPU->type(), 0.0);
-                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(float(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
+                cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
                 cv::warpAffine(*imageCPU, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
                 cv::Mat integralImageCPU(resolution + 1, resolution + 1, image.type(), 0.0);
                 cv::integral(image, integralImageCPU, CV_32F);
