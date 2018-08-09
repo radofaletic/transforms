@@ -1,13 +1,13 @@
 
 # Makefiles for Rado Faletic’s image transform routines
 #
-# Rado Faletič (rado.faletic@me.com), 2nd August 2018
+# Rado Faletič (rado.faletic@me.com), 9th August 2018
 #
 
 .SUFFIXES: .cpp .o .hpp
 
 # additional available CXXFLAGS include
-#  -DHAVE_CUDA in order to enable the CUDA GPU features of OpenCV (untested)
+#  -DHAVE_CUDA in order to enable the CUDA GPU features of OpenCV, only to be used where CUDA is installed and relevant GPUs are available
 
 UNAME := $(shell uname)
 
@@ -15,7 +15,7 @@ ifeq ($(UNAME), Linux) # Linux
 
 RELATIVE_PREFIX := /usr/local
 #RELATIVE_PREFIX := ./libraries
-CXXFLAGS := -std=c++11 -fopenmp -D_GLIBCXX_PARALLEL -O3 -DDEBUG `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cxxflags` -Wl,-rpath,'$(RELATIVE_PREFIX)/lib' -DHAVE_CUDA
+CXXFLAGS := -std=c++11 -fopenmp -D_GLIBCXX_PARALLEL -O3 -DDEBUG `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cxxflags` -Wl,-rpath,'$(RELATIVE_PREFIX)/lib'
 CPPFLAGS := -I$(RELATIVE_PREFIX)/include `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --cppflags` `pkg-config --cflags-only-I $(RELATIVE_PREFIX)/lib64/pkgconfig/opencv.pc`
 LDFLAGS := -L$(RELATIVE_PREFIX)/lib64 -L$(RELATIVE_PREFIX)/lib `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --ldflags` `pkg-config --libs-only-L $(RELATIVE_PREFIX)/lib64/pkgconfig/opencv.pc`
 LDLIBS := `$(RELATIVE_PREFIX)/bin/GraphicsMagick++-config --libs` `pkg-config --libs-only-l $(RELATIVE_PREFIX)/lib64/pkgconfig/opencv.pc`
