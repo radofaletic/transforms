@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 2nd August 2018
+ Rado Faletič (rado.faletic@me.com), 9th August 2018
  */
 
 
@@ -42,17 +42,7 @@ const computeType determineComputeType(const computeType& setComputeType, const 
 {
     computeType theComputeType = computeType::CPU;
     
-    if (cv::cuda::getCudaEnabledDeviceCount() > 0 && (setComputeType == computeType::unknown || setComputeType == computeType::CUDA)) {
-        theComputeType = computeType::CUDA;
-#ifdef DEBUG
-        const auto nDevices = cv::cuda::getCudaEnabledDeviceCount();
-        std::cout << "Using " << nDevices << "× device" << ((nDevices > 1) ? "s" : "") << ":" << std::endl;
-        for (auto i=0; i<nDevices; i++) {
-            cv::cuda::printShortCudaDeviceInfo(i);
-            devices.push_back(i);
-        }
-#endif
-    } else if (cv::ocl::haveOpenCL() && (setComputeType == computeType::unknown || setComputeType == computeType::OpenCL)) {
+    if (cv::ocl::haveOpenCL() && setComputeType == computeType::OpenCL) {
 #ifdef DEBUG
         std::cout << "OpenCL is available…";
         std::vector<std::string> openclPlatforms;
@@ -110,6 +100,18 @@ const computeType determineComputeType(const computeType& setComputeType, const 
                 std::cout << "… but none of these platforms are suitable." << std::endl;
             } else {
                 std::cout << " but there are no platforms… this is wierd." << std::endl;
+            }
+        }
+#endif
+    } else if (cv::cuda::getCudaEnabledDeviceCount() > 0 && setComputeType == computeType::CUDA) {
+#ifdef DEBUG
+        const auto nDevices = cv::cuda::getCudaEnabledDeviceCount();
+        if (nDevices > 0) {
+            theComputeType = computeType::CUDA;
+            std::cout << "Using " << nDevices << "× device" << ((nDevices > 1) ? "s" : "") << ":" << std::endl;
+            for (auto i=0; i<nDevices; i++) {
+                cv::cuda::printShortCudaDeviceInfo(i);
+                devices.push_back(i);
             }
         }
 #endif

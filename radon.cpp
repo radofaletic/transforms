@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 5th August 2018
+ Rado Faletič (rado.faletic@me.com), 9th August 2018
  */
 
 #include <algorithm>
@@ -406,6 +406,7 @@ void radonTransform(const std::string& inputFilename,
                 }
 #endif
                 delete imageCUDA;
+                stream.waitForCompletion();
             }
         });
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
