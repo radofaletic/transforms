@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 2nd August 2018
+ Rado Faletič (rado.faletic@me.com), 22nd August 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_
@@ -44,7 +44,8 @@ void squarize(cv::OutputArray&,
 
 cv::Mat rotationNormalizationMatrix(const unsigned int&, // rows
                                     const unsigned int&, // cols
-                                    const int&); // type
+                                    const int&, // type
+                                    const bool& = false); // inverse
 
 void rowShift(cv::OutputArray&,
               const double& = 0.5, // proportion of rows to shift from the top of the image to the end

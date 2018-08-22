@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2018
+ Rado Faletič (rado.faletic@me.com), 22nd August 2018
  */
 
 
@@ -716,7 +716,8 @@ void squarize(cv::OutputArray& image,
  */
 cv::Mat rotationNormalizationMatrix(const unsigned int& rows,
                                     const unsigned int& cols,
-                                    const int& type)
+                                    const int& type,
+                                    const bool& inverse)
 {
     const double numericFloor = 1000.0 * std::numeric_limits<float>::epsilon();
     cv::Mat normalization(rows, cols, type, 1.0);
@@ -746,7 +747,7 @@ cv::Mat rotationNormalizationMatrix(const unsigned int& rows,
                 } else if (rowD > right2) {
                     normalizationFactor -= (rowD - right2) * tanAngle;
                 }
-                normalizationFactor = yResolution / normalizationFactor;
+                normalizationFactor = (inverse) ? (normalizationFactor / yResolution) : (yResolution / normalizationFactor);
                 switch (normalization.channels()) {
                     case 4:
                         normalization.at<cv::Vec4f>(row, angle) = { (float)normalizationFactor, (float)normalizationFactor, (float)normalizationFactor, (float)normalizationFactor };

@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel back-projection of any image.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2018
+ Rado Faletič (rado.faletic@me.com), 22nd August 2018
  */
 
 #include <algorithm>
@@ -34,8 +34,11 @@
 
 void backProjection(const std::string& = "./input.png", // input filename
                     std::string = "", // output filename
+                    const bool& = false, // denormalize the image prior to back-projection
                     const bool& = true, // use harmonised colour scaling
                     const bool& = false, // produce full back-projection
+                    const bool& = true, // produce filtered back-projection
+                    const bool& = false, // use full complex output of the filter
                     const bool& = false, // create a quick thumbnail
                     const std::string& = "off" // force the type of compute unit to use
 );
@@ -83,15 +86,6 @@ std::vector<args> get_args(const int& argc, char* argv[])
     return output;
 }
 
-unsigned short int hex2dec(std::string hex)
-{
-    unsigned short int dec;
-    std::stringstream ss;
-    ss << std::hex << hex;
-    ss >> dec;
-    return dec;
-}
-
 
 
 
@@ -100,8 +94,11 @@ int main(int argc, char* argv[])
 {
     std::vector<std::string> inputFilenames = { };
     std::string outputFilename = "";
+    bool denormalize = false;
     bool harmonisedScaling = true;
     bool full = false;
+    bool filtered = true;
+    bool complex = false;
     bool thumbnail = false;
     std::string forceGPU = "off";
     
@@ -119,22 +116,34 @@ int main(int argc, char* argv[])
             std::cout << "below is a list of option flags:" << std::endl << std::endl;
             std::cout << "--input=<inputfile>" << std::endl << "\tthe input image file" << ((inputFilenames.size()) ? " (“" + inputFilenames[0] + "”)" : "") << std::endl;
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output image file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
+            std::cout << "--denormalize=<on|off>" << std::endl << "\tdenormalize the image prior to back-projection (“" << (denormalize ? "on" : "off") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
             std::cout << "--full" << std::endl << "\tkeep the full width of back-projection data (“" << (full ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--filtered" << std::endl << "\tuse the filtered back-projection (“" << (filtered ? "on" : "off") << "”)" << std::endl;
+            std::cout << "--complex" << std::endl << "\tuse the magnitude of the complex output of the filtered back-projection (“" << (complex ? "on" : "off") << "”)" << std::endl;
             std::cout << "--thumbnail" << std::endl << "\tcreate a quick thumbnail (“" << (thumbnail ? "on" : "off") << "”)" << std::endl;
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
-        } else if (fswitch.var("input") || fswitch.var("i")) {
+        } else if (fswitch.var("input") || fswitch.var("in") || fswitch.var("i")) {
             inputFilenames.push_back(fswitch.val());
-        } else if (fswitch.var("output") || fswitch.var("o")) {
+        } else if (fswitch.var("output") || fswitch.var("out") || fswitch.var("o")) {
             outputFilename = fswitch.val();
+        } else if (fswitch.var("denormalise") || fswitch.var("denormalize") || fswitch.var("normalise") || fswitch.var("normalize")) {
+            std::string n = fswitch.val();
+            denormalize = (n == "yes" || n == "YES" || n == "y" || n == "Y" || n == "1" || n == "true" || n == "TRUE" || n == "on" || n == "ON") ? true : false;
         } else if (fswitch.var("harmonise") || fswitch.var("harmonize") || fswitch.var("harmonised") || fswitch.var("harmonized") || fswitch.var("harmonisedscaling") || fswitch.var("harmonizedscaling") || fswitch.var("harmonisedScaling") || fswitch.var("harmonizedScaling")) {
             std::string n = fswitch.val();
             harmonisedScaling = (n == "no" || n == "NO" || n == "n" || n == "N" || n == "0" || n == "false" || n == "FALSE" || n == "off" || n == "OFF") ? false : true;
         } else if (fswitch.var("full")) {
             std::string y = fswitch.val();
             full = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
+        } else if (fswitch.var("filtered") || fswitch.var("filter") || fswitch.var("fourier")) {
+            std::string y = fswitch.val();
+            filtered = (y == "no" || y == "NO" || y == "n" || y == "N" || y == "0" || y == "false" || y == "FALSE" || y == "off" || y == "OFF") ? false : true;
+        } else if (fswitch.var("complex")) {
+            std::string y = fswitch.val();
+            complex = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
             std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
@@ -156,9 +165,12 @@ int main(int argc, char* argv[])
     if (inputFilenames.size() > 1) {
         outputFilename = "";
     }
+    if (complex) {
+        filtered = true;
+    }
     for (const auto& inputFilename : inputFilenames) {
         if (inputFilename.size()) {
-            backProjection(inputFilename, outputFilename, harmonisedScaling, full, thumbnail, forceGPU);
+            backProjection(inputFilename, outputFilename, denormalize, harmonisedScaling, full, filtered, complex, thumbnail, forceGPU);
         }
     }
     
@@ -174,8 +186,11 @@ int main(int argc, char* argv[])
  ================================================== */
 void backProjection(const std::string& inputFilename,
                     std::string outputFilename,
+                    const bool& denormalize,
                     const bool& harmonisedScaling,
                     const bool& full,
+                    const bool& filtered,
+                    const bool& complex,
                     const bool& thumbnail,
                     const std::string& forceGPU)
 {
@@ -250,8 +265,8 @@ void backProjection(const std::string& inputFilename,
             oCols = thumbnailSize;
         }
     }
-    const unsigned int iResolution = (full) ? std::floor(0.5 * std::max(oCols, oRows)) : std::max(oCols, oRows);
-    const unsigned int padding = (full) ? std::ceil(0.25 * std::max(oCols, oRows)) : 0;
+    const unsigned int iResolution = (full) ? std::floor(std::sqrt(0.5) * std::max(oCols, oRows)) : std::max(oCols, oRows);
+    const unsigned int padding = (full) ? std::ceil(0.5 * (1.0 - std::sqrt(0.5)) * std::max(oCols, oRows)) : 0;
     std::vector<int> devices;
     const computeType theComputeType = determineComputeType(forceComputeType, std::max(iResolution + padding + padding, std::max(oCols, oRows)), devices);
     cv::UMat* imageOpenCL;
@@ -272,8 +287,22 @@ void backProjection(const std::string& inputFilename,
             break;
         case computeType::CPU: case computeType::CUDA: default:
             squarize(*imageCPU, iResolution, padding);
+            if (denormalize) {
+#ifdef DEBUG
+                std::cout << "denormalizing…";
+#endif
+                cv::Mat originalImage(imageCPU->clone());
+                cv::Mat normalization = rotationNormalizationMatrix(imageCPU->rows, imageCPU->cols, imageCPU->type(), true);
+                cv::multiply(originalImage, normalization, *imageCPU);
+#ifdef DEBUG
+                std::cout << " done" << std::endl;
+#endif
+            }
             break;
     }
+    
+    
+    
     
     
     /* ==================================================
@@ -283,7 +312,11 @@ void backProjection(const std::string& inputFilename,
     cv::Mat outputData(resolution, resolution, oType, 0.0);
     
 #ifdef DEBUG
-    std::cout << std::endl << "performing back projection";
+    std::cout << std::endl << "performing";
+    if (filtered) {
+        std::cout << " filtered";
+    }
+    std::cout << " back-projection";
     std::cout << std::endl;
     if (thumbnail) {
         std::cout << " · creating thumbnail: ";
@@ -414,13 +447,59 @@ void backProjection(const std::string& inputFilename,
         });
         delete imageOpenCL;
     } else { // CPU processing
+        if (filtered) {
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            cv::Mat* transposed = new cv::Mat;
+            cv::transpose(*imageCPU, *transposed);
+            cv::Mat* transposedOptimal = new cv::Mat;
+            cv::copyMakeBorder(*transposed, *transposedOptimal, 0, 0, 0, cv::getOptimalDFTSize(transposed->cols) - transposed->cols, cv::BORDER_CONSTANT, 0.0);
+            delete transposed;
+            const unsigned int midPoint = transposedOptimal->cols / 2;
+            std::vector< cv::Mat > channels(transposedOptimal->channels());
+            cv::split(*transposedOptimal, channels);
+            delete transposedOptimal;
+            for (auto channel=0; channel<channels.size(); channel++) {
+                // perform forward FFT
+                cv::Mat* dftSpectrum = new cv::Mat;
+                cv::dft(channels[channel], *dftSpectrum, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+                // apply ramp filter
+                for (auto col=0; col<dftSpectrum->cols; col++) {
+                    cv::Mat column = dftSpectrum->col(col);
+                    if (col >= midPoint) {
+                        cv::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column);
+                    } else {
+                        cv::multiply(column, cv::Scalar(col + 1, col + 1), column);
+                    }
+                }
+                
+                // perform reverse FFT
+                if (complex) {
+                    cv::dft(*dftSpectrum, *dftSpectrum, cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_SCALE);
+                    std::vector< cv::Mat >* planes = new std::vector< cv::Mat >(2);
+                    cv::split(*dftSpectrum, *planes);
+                    delete dftSpectrum;
+                    cv::magnitude((*planes)[0], (*planes)[1], channels[channel]);
+                    delete planes;
+                } else {
+                    cv::dft(*dftSpectrum, channels[channel], cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
+                    delete dftSpectrum;
+                }
+            }
+            transposedOptimal = new cv::Mat;
+            cv::merge(channels, *transposedOptimal);
+            
+            transposed = new cv::Mat(*transposedOptimal, cv::Rect(0, 0, imageCPU->rows, imageCPU->cols));
+            cv::transpose(*transposed, *imageCPU);
+            delete transposed;
+            delete transposedOptimal;
+        }
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
                 const double rotationAngle = -double(180 * angle) / double(resolution);
                 cv::Mat column = imageCPU->col(angle);
                 cv::Mat* backSmear = new cv::Mat(resolution, resolution, imageCPU->type(), 0.0);
                 for (auto c=0; c<resolution; c++) {
-                    backSmear->col(c) += column;
+                    cv::add(backSmear->col(c), column, backSmear->col(c));
                 }
                 cv::Mat image(resolution, resolution, backSmear->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
@@ -525,8 +604,17 @@ void backProjection(const std::string& inputFilename,
             outputFilename = inputFilename.substr(0, periodPosition);
         }
         outputFilename += ".back";
+        if (filtered) {
+            outputFilename += "Filtered";
+        }
+        if (complex) {
+            outputFilename += "Complex";
+        }
         if (full) {
             outputFilename += "Full";
+        }
+        if (denormalize) {
+            outputFilename += "Denormalized";
         }
         if (thumbnail) {
             outputFilename += ".thumbnail";

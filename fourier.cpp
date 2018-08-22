@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 9th August 2018
+ Rado Faletič (rado.faletic@me.com), 22nd August 2018
  */
 
 #include <algorithm>
@@ -123,9 +123,9 @@ int main(int argc, char* argv[])
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
             return 1;
-        } else if (fswitch.var("input") || fswitch.var("i")) {
+        } else if (fswitch.var("input") || fswitch.var("in") || fswitch.var("i")) {
             inputFilenames.push_back(fswitch.val());
-        } else if (fswitch.var("output") || fswitch.var("o")) {
+        } else if (fswitch.var("output") || fswitch.var("out") || fswitch.var("o")) {
             outputFilename = fswitch.val();
         } else if (fswitch.var("normalise") || fswitch.var("normalize")) {
             std::string n = fswitch.val();
