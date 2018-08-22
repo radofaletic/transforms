@@ -330,52 +330,100 @@ void backProjection(const std::string& inputFilename,
 #endif
     
     if (theComputeType == computeType::CUDA) { // CUDA processing
-        //cv::cuda::resetDevice();
+        if (filtered) {
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            cv::cuda::GpuMat* imageCUDA = new cv::cuda::GpuMat;
+            imageCUDA->upload(*imageCPU);
+            cv::cuda::GpuMat* transposed = new cv::cuda::GpuMat;
+#ifdef HAVE_CUDA
+            cv::cuda::transpose(*imageCUDA, *transposed);
+#endif
+            cv::cuda::GpuMat* transposedOptimal = new cv::cuda::GpuMat;
+#ifdef HAVE_CUDA
+            cv::cuda::copyMakeBorder(*transposed, *transposedOptimal, 0, 0, 0, cv::getOptimalDFTSize(transposed->cols) - transposed->cols, cv::BORDER_CONSTANT, 0.0);
+#endif
+            delete transposed;
+            const unsigned int midPoint = transposedOptimal->cols / 2;
+            std::vector< cv::cuda::GpuMat > channels(transposedOptimal->channels());
+#ifdef HAVE_CUDA
+            cv::cuda::split(*transposedOptimal, channels);
+#endif
+            delete transposedOptimal;
+            for (auto channel=0; channel<channels.size(); channel++) {
+                // perform forward FFT
+                cv::cuda::GpuMat* dftSpectrum = new cv::cuda::GpuMat;
+#ifdef HAVE_CUDA
+                cv::cuda::dft(channels[channel], *dftSpectrum, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+#endif
+                // apply ramp filter
+                for (auto col=0; col<dftSpectrum->cols; col++) {
+                    cv::cuda::GpuMat column = dftSpectrum->col(col);
+#ifdef HAVE_CUDA
+                    if (col >= midPoint) {
+                        cv::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column);
+                    } else {
+                        cv::multiply(column, cv::Scalar(col + 1, col + 1), column);
+                    }
+#endif
+                }
+                
+                // perform reverse FFT
+                if (complex) {
+#ifdef HAVE_CUDA
+                    cv::cuda::dft(*dftSpectrum, *dftSpectrum, cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_SCALE);
+#endif
+                    std::vector< cv::cuda::GpuMat >* planes = new std::vector< cv::cuda::GpuMat >(2);
+                    cv::split(*dftSpectrum, *planes);
+                    delete dftSpectrum;
+#ifdef HAVE_CUDA
+                    cv::cuda::magnitude((*planes)[0], (*planes)[1], channels[channel]);
+#endif
+                    delete planes;
+                } else {
+#ifdef HAVE_CUDA
+                    cv::cuda::dft(*dftSpectrum, channels[channel], cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
+#endif
+                    delete dftSpectrum;
+                }
+            }
+            transposedOptimal = new cv::cuda::GpuMat;
+#ifdef HAVE_CUDA
+            cv::cuda::merge(channels, *transposedOptimal);
+#endif
+            transposed = new cv::cuda::GpuMat(*transposedOptimal, cv::Rect(0, 0, imageCUDA->rows, imageCUDA->cols));
+#ifdef HAVE_CUDA
+            cv::cuda::transpose(*transposed, *imageCUDA);
+#endif
+            delete transposed;
+            delete transposedOptimal;
+            imageCUDA->download(*imageCPU);
+            delete imageCUDA;
+        }
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
-                // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
                 //cv::cuda::setDevice(devices[angle%devices.size()]);
                 cv::cuda::Stream stream;
-                cv::cuda::GpuMat* imageCUDA = new cv::cuda::GpuMat();
-                imageCUDA->upload(*imageCPU, stream);
-                const double rotationAngle = double(180 * angle) / double(resolution);
-                cv::cuda::GpuMat image(resolution, resolution, imageCUDA->type(), 0.0);
+                const double rotationAngle = -double(180 * angle) / double(resolution);
+                cv::cuda::GpuMat column;
+                column.upload(imageCPU->col(angle), stream);
+                cv::cuda::GpuMat* backSmear = new cv::cuda::GpuMat(resolution, resolution, imageCPU->type(), 0.0);
+#ifdef HAVE_CUDA
+                for (auto c=0; c<resolution; c++) {
+                    cv::cuda::add(backSmear->col(c), column, backSmear->col(c));
+                }
+#endif
+                cv::cuda::GpuMat image(resolution, resolution, backSmear->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
-                cv::cuda::warpAffine(*imageCUDA, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_CONSTANT, 0.0, stream);
+                cv::cuda::warpAffine(*backSmear, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT, stream);
 #endif
-                switch (image.channels()) {
-                    case 4:
-                        for (auto row=0; row<(resolution - 1); row++) {
+                delete backSmear;
+                cv::Mat* imageCUDA = new cv::Mat;
+                image.download(*imageCUDA);
 #ifdef HAVE_CUDA
-                            outputData.at<cv::Vec4f>(row, angle) = cv::cuda::sum(image.row(row));
+                cv::cuda::add(outputData, *imageCUDA, outputData);
 #endif
-                        }
-                        break;
-                    case 3:
-                        for (auto row=0; row<(resolution - 1); row++) {
-#ifdef HAVE_CUDA
-                            const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
-                            outputData.at<cv::Vec3f>(row, angle) = { theSum[0], theSum[1], theSum[2] };
-#endif
-                        }
-                        break;
-                    case 2:
-                        for (auto row=0; row<(resolution - 1); row++) {
-#ifdef HAVE_CUDA
-                            const cv::Vec4f theSum = cv::cuda::sum(image.row(row));
-                            outputData.at<cv::Vec2f>(row, angle) = { theSum[0], theSum[1] };
-#endif
-                        }
-                        break;
-                    case 1: default:
-                        for (auto row=0; row<(resolution - 1); row++) {
-#ifdef HAVE_CUDA
-                            outputData.at<float>(row, angle) = (float)cv::cuda::sum(image.row(row))[0];
-#endif
-                        }
-                        break;
-                }
+                delete imageCUDA;
 #ifdef DEBUG
                 const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
                 if (newPercentage > percentage) {
@@ -391,43 +439,70 @@ void backProjection(const std::string& inputFilename,
                     std::cout.flush();
                 }
 #endif
-                delete imageCUDA;
                 stream.waitForCompletion();
             }
         });
+        delete imageCPU;
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
+        if (filtered) {
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            cv::UMat* transposed = new cv::UMat;
+            cv::transpose(*imageOpenCL, *transposed);
+            cv::UMat* transposedOptimal = new cv::UMat;
+            cv::copyMakeBorder(*transposed, *transposedOptimal, 0, 0, 0, cv::getOptimalDFTSize(transposed->cols) - transposed->cols, cv::BORDER_CONSTANT, 0.0);
+            delete transposed;
+            const unsigned int midPoint = transposedOptimal->cols / 2;
+            std::vector< cv::UMat > channels(transposedOptimal->channels());
+            cv::split(*transposedOptimal, channels);
+            delete transposedOptimal;
+            for (auto channel=0; channel<channels.size(); channel++) {
+                // perform forward FFT
+                cv::UMat* dftSpectrum = new cv::UMat;
+                cv::dft(channels[channel], *dftSpectrum, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+                // apply ramp filter
+                for (auto col=0; col<dftSpectrum->cols; col++) {
+                    cv::UMat column = dftSpectrum->col(col);
+                    if (col >= midPoint) {
+                        cv::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column);
+                    } else {
+                        cv::multiply(column, cv::Scalar(col + 1, col + 1), column);
+                    }
+                }
+                
+                // perform reverse FFT
+                if (complex) {
+                    cv::dft(*dftSpectrum, *dftSpectrum, cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_SCALE);
+                    std::vector< cv::UMat >* planes = new std::vector< cv::UMat >(2);
+                    cv::split(*dftSpectrum, *planes);
+                    delete dftSpectrum;
+                    cv::magnitude((*planes)[0], (*planes)[1], channels[channel]);
+                    delete planes;
+                } else {
+                    cv::dft(*dftSpectrum, channels[channel], cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
+                    delete dftSpectrum;
+                }
+            }
+            transposedOptimal = new cv::UMat;
+            cv::merge(channels, *transposedOptimal);
+            
+            transposed = new cv::UMat(*transposedOptimal, cv::Rect(0, 0, imageOpenCL->rows, imageOpenCL->cols));
+            cv::transpose(*transposed, *imageOpenCL);
+            delete transposed;
+            delete transposedOptimal;
+        }
         cv::parallel_for_(cv::Range(0, resolution), [&](const cv::Range& range){
             for (auto angle=range.start; angle<range.end; angle++) {
-                // add up all of the scalar colour values (for each channel) along each row of an image, using the integral image
-                const double rotationAngle = double(180 * angle) / double(resolution);
-                cv::UMat image(resolution, resolution, imageOpenCL->type(), 0.0);
-                cv::UMat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
-                cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
-                cv::UMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);
-                cv::integral(image, integralImageGPU, CV_32F);
-                cv::Mat integralImage = integralImageGPU.col(resolution - 1).getMat(cv::ACCESS_READ);
-                switch (integralImage.channels()) {
-                    case 4:
-                        for (auto row=0; row<(integralImage.rows - 1); row++) {
-                            outputData.at<cv::Vec4f>(row, angle) = integralImage.at<cv::Vec4f>(row + 1, 0) - integralImage.at<cv::Vec4f>(row, 0);
-                        }
-                        break;
-                    case 3:
-                        for (auto row=0; row<(integralImage.rows - 1); row++) {
-                            outputData.at<cv::Vec3f>(row, angle) = integralImage.at<cv::Vec3f>(row + 1, 0) - integralImage.at<cv::Vec3f>(row, 0);
-                        }
-                        break;
-                    case 2:
-                        for (auto row=0; row<(integralImage.rows - 1); row++) {
-                            outputData.at<cv::Vec2f>(row, angle) = integralImage.at<cv::Vec2f>(row + 1, 0) - integralImage.at<cv::Vec2f>(row, 0);
-                        }
-                        break;
-                    case 1: default:
-                        for (auto row=0; row<(integralImage.rows - 1); row++) {
-                            outputData.at<float>(row, angle) = integralImage.at<float>(row + 1, 0) - integralImage.at<float>(row, 0);
-                        }
-                        break;
+                const double rotationAngle = -double(180 * angle) / double(resolution);
+                cv::UMat column = imageOpenCL->col(angle);
+                cv::UMat* backSmear = new cv::UMat(resolution, resolution, imageOpenCL->type(), 0.0);
+                for (auto c=0; c<resolution; c++) {
+                    cv::add(backSmear->col(c), column, backSmear->col(c));
                 }
+                cv::UMat image(resolution, resolution, backSmear->type(), 0.0);
+                cv::UMat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0).getUMat(cv::ACCESS_READ));
+                cv::warpAffine(*backSmear, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                delete backSmear;
+                cv::add(outputData, image, outputData);
 #ifdef DEBUG
                 const unsigned short newPercentage = 100 * (double(angle) / double(resolution));
                 if (newPercentage > percentage) {
