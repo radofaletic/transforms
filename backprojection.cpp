@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel back-projection of any image.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (rado.faletic@me.com), 23rd August 2018
  */
 
 #include <algorithm>
@@ -409,7 +409,7 @@ void backProjection(const std::string& inputFilename,
                 cv::cuda::GpuMat* backSmear = new cv::cuda::GpuMat(resolution, resolution, imageCPU->type(), 0.0);
 #ifdef HAVE_CUDA
                 for (auto c=0; c<resolution; c++) {
-                    cv::cuda::add(backSmear->col(c), column, backSmear->col(c));
+                    cv::cuda::add(backSmear->col(c), column, backSmear->col(c), stream);
                 }
 #endif
                 cv::cuda::GpuMat image(resolution, resolution, backSmear->type(), 0.0);
@@ -419,9 +419,9 @@ void backProjection(const std::string& inputFilename,
 #endif
                 delete backSmear;
                 cv::Mat* imageCUDA = new cv::Mat;
-                image.download(*imageCUDA);
+                image.download(*imageCUDA, stream);
 #ifdef HAVE_CUDA
-                cv::cuda::add(outputData, *imageCUDA, outputData);
+                cv::cuda::add(outputData, *imageCUDA, outputData, stream);
 #endif
                 delete imageCUDA;
 #ifdef DEBUG
