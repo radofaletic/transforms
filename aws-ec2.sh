@@ -1,28 +1,29 @@
 #!/bin/sh
 
-# This software can be built on any AWS Linux instance, however it performs best when it can use GPU hardware. The AWS Deep Learning Base AMI is recommended (https://aws.amazon.com/marketplace/pp/B077GFM7L7).
+# This software can be built on any AWS Linux instance, however it performs best when it can use GPU hardware. The AWS Deep Learning Base AMI is recommended if you want to use OpenCL or CUDA (https://aws.amazon.com/marketplace/pp/B077GFM7L7).
 
 # by default all third-party libraries are installed in /usr/local
 
 # update AWS Linux
+echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib64' >> .bash_profile
 sudo yum clean all; sudo yum update -y;
 sudo reboot;
 
 
 # install necessary dev tools
 sudo yum install git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib zlib-devel libpng libpng-devel libjpeg-turbo libjpeg-turbo-devel giflib giflib-devel bzip2 bzip2-devel lcms2 lcms2-devel freetype freetype-devel expat expat-devel libxml2 libxml2-devel xz xz-libs xz-devel libtiff libtiff-devel jbigkit jbigkit-libs jbigkit-devel libwebp libwebp-devel jasper jasper-libs jasper-devel;
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib64
-echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib64' >> .bash_profile
+
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget --no-check-certificate https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
 tar Jxf GraphicsMagick-1.3.30.tar.xz; cd GraphicsMagick-1.3.30;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static; make; sudo make install;
 cd ..; rm -rf GraphicsMagick-1.3.30;
 
 
 # OpenCV (this will take a long time to build if you are building the CUDA components, maybe an hour or two!)
+# But… you don't need to install it if you are using one of the AWS Deep Learning AMIs.
 # https://opencv.org/
 wget https://codeload.github.com/opencv/opencv/tar.gz/3.4.2; mv 3.4.2 opencv-3.4.2.tar.gz;
 wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/3.4.2; mv 3.4.2 opencv_contrib-3.4.2.tar.gz;

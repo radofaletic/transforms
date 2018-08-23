@@ -360,9 +360,9 @@ void backProjection(const std::string& inputFilename,
                     cv::cuda::GpuMat column = dftSpectrum->col(col);
 #ifdef HAVE_CUDA
                     if (col >= midPoint) {
-                        cv::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column);
+                        cv::cuda::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column, stream);
                     } else {
-                        cv::multiply(column, cv::Scalar(col + 1, col + 1), column);
+                        cv::cuda::multiply(column, cv::Scalar(col + 1, col + 1), column, stream);
                     }
 #endif
                 }
