@@ -353,16 +353,16 @@ void backProjection(const std::string& inputFilename,
                 // perform forward FFT
                 cv::cuda::GpuMat* dftSpectrum = new cv::cuda::GpuMat;
 #ifdef HAVE_CUDA
-                cv::cuda::dft(channels[channel], *dftSpectrum, cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
+                cv::cuda::dft(channels[channel], *dftSpectrum, dftSpectrum->size(), cv::DFT_ROWS | cv::DFT_COMPLEX_OUTPUT);
 #endif
                 // apply ramp filter
                 for (auto col=0; col<dftSpectrum->cols; col++) {
                     cv::cuda::GpuMat column = dftSpectrum->col(col);
 #ifdef HAVE_CUDA
                     if (col >= midPoint) {
-                        cv::cuda::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column, stream);
+                        cv::cuda::multiply(column, cv::Scalar(dftSpectrum->cols - col + 1, dftSpectrum->cols - col + 1), column);
                     } else {
-                        cv::cuda::multiply(column, cv::Scalar(col + 1, col + 1), column, stream);
+                        cv::cuda::multiply(column, cv::Scalar(col + 1, col + 1), column);
                     }
 #endif
                 }
@@ -370,7 +370,7 @@ void backProjection(const std::string& inputFilename,
                 // perform reverse FFT
                 if (complex) {
 #ifdef HAVE_CUDA
-                    cv::cuda::dft(*dftSpectrum, *dftSpectrum, cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_SCALE);
+                    cv::cuda::dft(*dftSpectrum, *dftSpectrum, dftSpectrum->size(), cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_SCALE);
 #endif
                     std::vector< cv::cuda::GpuMat >* planes = new std::vector< cv::cuda::GpuMat >(2);
                     cv::split(*dftSpectrum, *planes);
@@ -381,7 +381,7 @@ void backProjection(const std::string& inputFilename,
                     delete planes;
                 } else {
 #ifdef HAVE_CUDA
-                    cv::cuda::dft(*dftSpectrum, channels[channel], cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
+                    cv::cuda::dft(*dftSpectrum, channels[channel], (channels[channel]).size(), cv::DFT_ROWS | cv::DFT_INVERSE | cv::DFT_REAL_OUTPUT | cv::DFT_SCALE);
 #endif
                     delete dftSpectrum;
                 }
@@ -409,19 +409,19 @@ void backProjection(const std::string& inputFilename,
                 cv::cuda::GpuMat* backSmear = new cv::cuda::GpuMat(resolution, resolution, imageCPU->type(), 0.0);
 #ifdef HAVE_CUDA
                 for (auto c=0; c<resolution; c++) {
-                    cv::cuda::add(backSmear->col(c), column, backSmear->col(c), stream);
+                    cv::cuda::add(backSmear->col(c), column, backSmear->col(c), cv::noArray(), -1, stream);
                 }
 #endif
                 cv::cuda::GpuMat image(resolution, resolution, backSmear->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
 #ifdef HAVE_CUDA
-                cv::cuda::warpAffine(*backSmear, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT, stream);
+                cv::cuda::warpAffine(*backSmear, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT, 0.0, stream);
 #endif
                 delete backSmear;
                 cv::Mat* imageCUDA = new cv::Mat;
                 image.download(*imageCUDA, stream);
 #ifdef HAVE_CUDA
-                cv::cuda::add(outputData, *imageCUDA, outputData, stream);
+                cv::cuda::add(outputData, *imageCUDA, outputData, cv::noArray(), -1, stream);
 #endif
                 delete imageCUDA;
 #ifdef DEBUG
