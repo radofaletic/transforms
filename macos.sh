@@ -27,11 +27,11 @@ cd ..; rm -rf jpeg-9c;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://jaist.dl.sourceforge.net/project/libpng/libpng16/1.6.34/libpng-1.6.34.tar.gz;
-tar zxf libpng-1.6.34.tar.gz; cd libpng-1.6.34;
+curl -O https://jaist.dl.sourceforge.net/project/libpng/libpng16/1.6.35/libpng-1.6.35.tar.gz;
+tar zxf libpng-1.6.35.tar.gz; cd libpng-1.6.35;
 ./configure; make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.34;
+cd ..; rm -rf libpng-1.6.35;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
