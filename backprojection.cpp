@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel back-projection of any image.
  
- Rado Faletič (rado.faletic@me.com), 23rd August 2018
+ Rado Faletič (rado.faletic@me.com), 3rd September 2018
  */
 
 #include <algorithm>
@@ -144,7 +144,7 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("complex")) {
             std::string y = fswitch.val();
             complex = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
-        } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
+        } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail") || fswitch.var("thumb")) {
             std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch.var("gpu") || fswitch.var("GPU")) {
@@ -331,7 +331,7 @@ void backProjection(const std::string& inputFilename,
     
     if (theComputeType == computeType::CUDA) { // CUDA processing
         if (filtered) {
-            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.3/d8/d01/tutorial_discrete_fourier_transform.html
             cv::cuda::GpuMat* imageCUDA = new cv::cuda::GpuMat;
             imageCUDA->upload(*imageCPU);
             cv::cuda::GpuMat* transposed = new cv::cuda::GpuMat;
@@ -445,7 +445,7 @@ void backProjection(const std::string& inputFilename,
         delete imageCPU;
     } else if (theComputeType == computeType::OpenCL) { // OpenCL processing
         if (filtered) {
-            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.3/d8/d01/tutorial_discrete_fourier_transform.html
             cv::UMat* transposed = new cv::UMat;
             cv::transpose(*imageOpenCL, *transposed);
             cv::UMat* transposedOptimal = new cv::UMat;
@@ -523,7 +523,7 @@ void backProjection(const std::string& inputFilename,
         delete imageOpenCL;
     } else { // CPU processing
         if (filtered) {
-            // use the 1D DFT as describe at https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+            // use the 1D DFT as describe at https://docs.opencv.org/3.4.3/d8/d01/tutorial_discrete_fourier_transform.html
             cv::Mat* transposed = new cv::Mat;
             cv::transpose(*imageCPU, *transposed);
             cv::Mat* transposedOptimal = new cv::Mat;

@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (rado.faletic@me.com), 3rd September 2018
  */
 
 #include <algorithm>
@@ -237,7 +237,7 @@ void fourierTransform(const std::string& inputFilename,
     
     /* ==================================================
      generate the Fourier transform using the built-in OpenCV function, using basically the example from
-     https://docs.opencv.org/3.4.2/d8/d01/tutorial_discrete_fourier_transform.html
+     https://docs.opencv.org/3.4.3/d8/d01/tutorial_discrete_fourier_transform.html
      ================================================== */
     std::vector< cv::Mat >* outputs = new std::vector< cv::Mat >(loadedImage->channels());
     cv::Mat outputData;

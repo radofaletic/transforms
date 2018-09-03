@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (rado.faletic@me.com), 27th August 2018
  */
 
 #include <algorithm>
@@ -141,7 +141,7 @@ int main(int argc, char* argv[])
         } else if (fswitch.var("sinogram")) {
             std::string y = fswitch.val();
             sinogram = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
-        } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail")) {
+        } else if (fswitch.var("thumbnail") || fswitch.var("thumb-nail") || fswitch.var("thumb")) {
             std::string y = fswitch.val();
             thumbnail = (y == "yes" || y == "YES" || y == "y" || y == "Y" || y == "1" || y == "true" || y == "TRUE" || y == "on" || y == "ON") ? true : false;
         } else if (fswitch.var("gpu") || fswitch.var("GPU")) {
