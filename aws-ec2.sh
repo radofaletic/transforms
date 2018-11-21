@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# This software can be built on any AWS Linux instance, however it performs best when it can use GPU hardware. The AWS Deep Learning Base AMI is recommended if you want to use OpenCL or CUDA (https://aws.amazon.com/marketplace/pp/B077GFM7L7).
+# This software can be built on any AWS Linux instance, including those using GPU hardware. AWS Deep Learning Base AMI is recommended if you want to use OpenCL or CUDA (https://aws.amazon.com/marketplace/pp/B077GFM7L7).
 
 # by default all third-party libraries are installed in /usr/local
 
@@ -16,10 +16,10 @@ sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
-tar Jxf GraphicsMagick-1.3.30.tar.xz; cd GraphicsMagick-1.3.30;
+wget https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.31/GraphicsMagick-1.3.31.tar.xz;
+tar Jxf GraphicsMagick-1.3.31.tar.xz; cd GraphicsMagick-1.3.31;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static; make -j; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.30;
+cd ..; rm -rf GraphicsMagick-1.3.31;
 
 
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)

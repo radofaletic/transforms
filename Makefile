@@ -1,5 +1,5 @@
 
-# Makefiles for Rado Faletic’s image transform routines
+# Makefiles for Rado Faletič’s image transform routines
 #
 # Rado Faletič (rado.faletic@me.com), 9th August 2018
 #

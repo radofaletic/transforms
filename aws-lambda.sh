@@ -23,7 +23,7 @@ cd ~/transforms; mkdir libraries; cd libraries;
 
 # lzma-xz
 # https://tukaani.org/xz
-wget curl -O https://jaist.dl.sourceforge.net/project/lzmautils/xz-5.2.4.tar.xz;
+wget curl -O https://excellmedia.dl.sourceforge.net/project/lzmautils/xz-5.2.4.tar.xz;
 tar Jxf xz-5.2.4.tar.xz; cd xz-5.2.4;
 CPPFLAGS=-I$(PREFIX)/libraries/include LDFLAGS=-L$(PREFIX)/lib ./configure --disable-static --prefix=$(PREFIX);
 make -j; make install;
@@ -32,20 +32,20 @@ cd ..; rm -rf xz-5.2.4;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
-wget http://download.osgeo.org/libtiff/tiff-4.0.9.tar.gz;
-tar zxf tiff-4.0.9.tar.gz; cd tiff-4.0.9;
+wget http://download.osgeo.org/libtiff/tiff-4.0.10.tar.gz;
+tar zxf tiff-4.0.10.tar.gz; cd tiff-4.0.10;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --disable-static --prefix=$(PREFIX);
 make -j; make install;
-cd ..; rm -rf tiff-4.0.9;
+cd ..; rm -rf tiff-4.0.10;
 
 
 # WebP
 # https://storage.googleapis.com/downloads.webmproject.org/releases/webp
-wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.0.tar.gz;
-tar zxf libwebp-1.0.0.tar.gz; cd libwebp-1.0.0;
+wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.1.tar.gz;
+tar zxf libwebp-1.0.1.tar.gz; cd libwebp-1.0.1;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder --disable-static --prefix=$(PREFIX);
 make -j; make install;
-cd ..; rm -rf libwebp-1.0.0;
+cd ..; rm -rf libwebp-1.0.1;
 
 
 # JasPer
@@ -61,11 +61,11 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.30/GraphicsMagick-1.3.30.tar.xz;
-tar Jxf GraphicsMagick-1.3.30.tar.xz; cd GraphicsMagick-1.3.30;
+wget https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.31/GraphicsMagick-1.3.31.tar.xz;
+tar Jxf GraphicsMagick-1.3.31.tar.xz; cd GraphicsMagick-1.3.31;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --prefix=$(PREFIX) --with-quantum-depth=16 --enable-shared --disable-static;
 make -j; make install;
-cd ..; rm -rf GraphicsMagick-1.3.30;
+cd ..; rm -rf GraphicsMagick-1.3.31;
 
 
 # OpenCV
