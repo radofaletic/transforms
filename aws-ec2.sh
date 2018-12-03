@@ -5,7 +5,7 @@
 # by default all third-party libraries are installed in /usr/local
 
 # update AWS Linux
-echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib64' >> .bash_profile
+echo 'export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/local/lib64' >> .bash_profile;
 sudo yum clean all; sudo yum update -y;
 sudo reboot;
 

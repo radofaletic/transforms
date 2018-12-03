@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (rado.faletic@me.com), 3rd December 2018
  */
 
 
@@ -555,8 +555,8 @@ void writeImage(cv::Mat& image,
     std::string copyrightYearString = yearNow;
     copyrightYearString = "© " + copyrightYearString;
     
-    outputImage.attribute("Software", std::string("TransForm:radon"));
-    outputImage.attribute("EXIF:Software", std::string("TransForm:radon"));
+    outputImage.attribute("Software", std::string("TransForm"));
+    outputImage.attribute("EXIF:Software", std::string("TransForm"));
     outputImage.attribute("EXIF:ImageWidth", std::to_string(outputImage.columns()));
     outputImage.attribute("EXIF:ImageLength", std::to_string(outputImage.rows()));
     outputImage.attribute("EXIF:Orientaton", std::string("0"));
