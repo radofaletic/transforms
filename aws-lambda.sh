@@ -1,5 +1,7 @@
 #!/bin/sh
 
+# This software should be built on AWS Lambda's base AMI, as depicted here https://docs.aws.amazon.com/lambda/latest/dg/current-supported-versions.html
+
 
 # by default all third-party libraries are installed in ~/transforms/libraries
 PREFIX=/home/ec2-user/transforms/libraries

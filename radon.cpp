@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 27th August 2018
+ Rado Faletič (rado.faletic@me.com), 5th December 2018
  */
 
 #include <algorithm>
@@ -409,7 +409,8 @@ void radonTransform(const std::string& inputFilename,
                 const double rotationAngle = double(180 * angle) / double(resolution);
                 cv::UMat image(resolution, resolution, imageOpenCL->type(), 0.0);
                 cv::UMat rotationMatrix((cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0)).getUMat(cv::ACCESS_READ));
-                cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                //cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                cv::warpAffine(*imageOpenCL, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_TRANSPARENT);
                 cv::UMat integralImageGPU(resolution + 1, resolution + 1, image.type(), 0.0);
                 cv::integral(image, integralImageGPU, CV_32F);
                 cv::Mat integralImage = integralImageGPU.col(resolution - 1).getMat(cv::ACCESS_READ);
@@ -461,6 +462,7 @@ void radonTransform(const std::string& inputFilename,
                 cv::Mat image(resolution, resolution, imageCPU->type(), 0.0);
                 cv::Mat rotationMatrix(cv::getRotationMatrix2D(cv::Point2d(double(resolution) / 2.0, double(resolution) / 2.0), rotationAngle, 1.0));
                 cv::warpAffine(*imageCPU, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_LANCZOS4, cv::BORDER_TRANSPARENT);
+                //cv::warpAffine(*imageCPU, image, rotationMatrix, cv::Size2d(resolution, resolution), cv::INTER_CUBIC, cv::BORDER_TRANSPARENT);
                 cv::Mat integralImageCPU(resolution + 1, resolution + 1, image.type(), 0.0);
                 cv::integral(image, integralImageCPU, CV_32F);
                 cv::Mat integralImage(integralImageCPU.col(resolution - 1));
