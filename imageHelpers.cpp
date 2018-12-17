@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 3rd December 2018
+ Rado Faletič (rado.faletic@me.com), 17th December 2018
  */
 
 
@@ -42,7 +42,19 @@ const computeType determineComputeType(const computeType& setComputeType, const 
 {
     computeType theComputeType = computeType::CPU;
     
-    if (cv::ocl::haveOpenCL() && setComputeType == computeType::OpenCL) {
+    if (cv::cuda::getCudaEnabledDeviceCount() > 0 && setComputeType == computeType::CUDA) {
+#ifdef DEBUG
+        const auto nDevices = cv::cuda::getCudaEnabledDeviceCount();
+        if (nDevices > 0) {
+            theComputeType = computeType::CUDA;
+            std::cout << "Using " << nDevices << "× device" << ((nDevices > 1) ? "s" : "") << ":" << std::endl;
+            for (auto i=0; i<nDevices; i++) {
+                cv::cuda::printShortCudaDeviceInfo(i);
+                devices.push_back(i);
+            }
+        }
+#endif
+    } else if (cv::ocl::haveOpenCL() && (setComputeType == computeType::OpenCL || setComputeType == computeType::unknown)) {
 #ifdef DEBUG
         std::cout << "OpenCL is available…";
         std::vector<std::string> openclPlatforms;
@@ -61,7 +73,7 @@ const computeType determineComputeType(const computeType& setComputeType, const 
                 PlI[p].getDevice(OCLdevice, d);
                 auto OCLtype = OCLdevice.type();
                 switch (OCLdevice.type()) {
-                    case cv::ocl::Device::TYPE_CPU: case cv::ocl::Device::TYPE_ACCELERATOR:
+                        case cv::ocl::Device::TYPE_CPU: case cv::ocl::Device::TYPE_ACCELERATOR:
                         if (setComputeType == computeType::OpenCL) {
                             theComputeType = computeType::OpenCL;
 #ifdef DEBUG
@@ -69,7 +81,7 @@ const computeType determineComputeType(const computeType& setComputeType, const 
 #endif
                         }
                         break;
-                    case cv::ocl::Device::TYPE_GPU: case cv::ocl::Device::TYPE_DGPU: case cv::ocl::Device::TYPE_IGPU:
+                        case cv::ocl::Device::TYPE_GPU: case cv::ocl::Device::TYPE_DGPU: case cv::ocl::Device::TYPE_IGPU:
                         if (setComputeType != computeType::CPU && ((OCLdevice.imageSupport() && OCLdevice.singleFPConfig() > 0 && OCLdevice.image2DMaxHeight() >= resolution && OCLdevice.image2DMaxWidth() >= resolution) || setComputeType == computeType::OpenCL)) {
                             theComputeType = computeType::OpenCL;
 #ifdef DEBUG
@@ -100,18 +112,6 @@ const computeType determineComputeType(const computeType& setComputeType, const 
                 std::cout << "… but none of these platforms are suitable." << std::endl;
             } else {
                 std::cout << " but there are no platforms… this is wierd." << std::endl;
-            }
-        }
-#endif
-    } else if (cv::cuda::getCudaEnabledDeviceCount() > 0 && setComputeType == computeType::CUDA) {
-#ifdef DEBUG
-        const auto nDevices = cv::cuda::getCudaEnabledDeviceCount();
-        if (nDevices > 0) {
-            theComputeType = computeType::CUDA;
-            std::cout << "Using " << nDevices << "× device" << ((nDevices > 1) ? "s" : "") << ":" << std::endl;
-            for (auto i=0; i<nDevices; i++) {
-                cv::cuda::printShortCudaDeviceInfo(i);
-                devices.push_back(i);
             }
         }
 #endif

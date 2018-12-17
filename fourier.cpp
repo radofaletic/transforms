@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 3rd September 2018
+ Rado Faletič (rado.faletic@me.com), 17th December 2018
  */
 
 #include <algorithm>
@@ -102,7 +102,7 @@ int main(int argc, char* argv[])
     bool normalize = true;
     bool harmonisedScaling = true;
     bool logScale = true;
-    std::string forceGPU = "off";
+    std::string forceGPU = "CPU";
     
     std::vector<args> fswitches = get_args(argc, argv);
     if (fswitches.size() == 0) {
