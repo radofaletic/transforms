@@ -38,12 +38,12 @@ cd ..; rm -rf jpeg-9c;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://excellmedia.dl.sourceforge.net/project/libpng/libpng16/1.6.35/libpng-1.6.35.tar.gz;
-tar zxf libpng-1.6.35.tar.gz; cd libpng-1.6.35;
+curl -O https://excellmedia.dl.sourceforge.net/project/libpng/libpng16/1.6.36/libpng-1.6.36.tar.gz;
+tar zxf libpng-1.6.36.tar.gz; cd libpng-1.6.36;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.35;
+cd ..; rm -rf libpng-1.6.36;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
@@ -74,12 +74,12 @@ cd ..; rm -rf lcms2-2.9;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.1.tar.gz;
-tar zxf libwebp-1.0.1.tar.gz; cd libwebp-1.0.1;
+curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.2.tar.gz;
+tar zxf libwebp-1.0.2.tar.gz; cd libwebp-1.0.2;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.0.1;
+cd ..; rm -rf libwebp-1.0.2;
 
 # JasPer
 # http://www.ece.uvic.ca/~frodo/jasper
@@ -101,15 +101,15 @@ cd ..; rm -rf GraphicsMagick-1.3.31;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.0.0; mv 4.0.0 opencv-4.0.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.0.0; mv 4.0.0 opencv_contrib-4.0.0.tar.gz;
-tar zxf opencv_contrib-4.0.0.tar.gz;
-tar zxf opencv-4.0.0.tar.gz; cd opencv-4.0.0; mkdir macos; cd macos;
-# python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-4.0.0 .;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.0.1; mv 4.0.1 opencv-4.0.1.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.0.1; mv 4.0.1 opencv_contrib-4.0.1.tar.gz;
+tar zxf opencv_contrib-4.0.1.tar.gz;
+tar zxf opencv-4.0.1.tar.gz; cd opencv-4.0.1; mkdir macos; cd macos;
+# python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-4.0.1 .;
 # sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks;
 cmake \
     -D CMAKE_OSX_ARCHITECTURES=x86_64 \
-    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.0.0/modules \
+    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.0.1/modules \
     -D OPENCV_GENERATE_PKGCONFIG=ON \
     -D CMAKE_BUILD_TYPE=RELEASE \
     -D BUILD_DOCS=OFF \
@@ -201,7 +201,7 @@ cmake \
     ..;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf opencv-4.0.0 opencv_contrib-4.0.0;
+cd ../..; rm -rf opencv-4.0.1 opencv_contrib-4.0.1;
 
 
 cd ..;

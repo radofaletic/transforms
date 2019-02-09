@@ -43,11 +43,11 @@ cd ..; rm -rf tiff-4.0.10;
 
 # WebP
 # https://storage.googleapis.com/downloads.webmproject.org/releases/webp
-wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.1.tar.gz;
-tar zxf libwebp-1.0.1.tar.gz; cd libwebp-1.0.1;
+wget https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.2.tar.gz;
+tar zxf libwebp-1.0.2.tar.gz; cd libwebp-1.0.2;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder --disable-static --prefix=$(PREFIX);
 make -j`nproc --all`; make install;
-cd ..; rm -rf libwebp-1.0.1;
+cd ..; rm -rf libwebp-1.0.2;
 
 
 # JasPer
@@ -72,15 +72,15 @@ cd ..; rm -rf GraphicsMagick-1.3.31;
 
 # OpenCV
 # https://opencv.org/
-wget https://codeload.github.com/opencv/opencv/tar.gz/4.0.0; mv 4.0.0 opencv-4.0.0.tar.gz;
-wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.0.0; mv 4.0.0 opencv_contrib-4.0.0.tar.gz;
-tar zxf opencv_contrib-4.0.0.tar.gz;
-tar zxf opencv-4.0.0.tar.gz;
-cd opencv-4.0.0; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/4.0.1; mv 4.0.1 opencv-4.0.1.tar.gz;
+wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.0.1; mv 4.0.1 opencv_contrib-4.0.1.tar.gz;
+tar zxf opencv_contrib-4.0.1.tar.gz;
+tar zxf opencv-4.0.1.tar.gz;
+cd opencv-4.0.1; mkdir aws; cd aws;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib \
 cmake \
     -D CMAKE_INSTALL_PREFIX=$(PREFIX) \
-    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.0.0/modules \
+    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.0.1/modules \
     -D OPENCV_GENERATE_PKGCONFIG=ON \
     -D CMAKE_BUILD_TYPE=RELEASE \
     -D BUILD_DOCS=OFF \
@@ -171,7 +171,7 @@ cmake \
     -D BUILD_opencv_xphoto=OFF \
     ..;
 make -j`nproc --all`; make install;
-cd ../..; rm -rf opencv-4.0.0 opencv_contrib-4.0.0;
+cd ../..; rm -rf opencv-4.0.1 opencv_contrib-4.0.1;
 
 
 cd ..;
