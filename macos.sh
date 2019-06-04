@@ -38,12 +38,12 @@ cd ..; rm -rf jpeg-9c;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://excellmedia.dl.sourceforge.net/project/libpng/libpng16/1.6.36/libpng-1.6.36.tar.gz;
-tar zxf libpng-1.6.36.tar.gz; cd libpng-1.6.36;
+curl -O https://excellmedia.dl.sourceforge.net/project/libpng/libpng16/1.6.37/libpng-1.6.37.tar.gz;
+tar zxf libpng-1.6.37.tar.gz; cd libpng-1.6.37;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.36;
+cd ..; rm -rf libpng-1.6.37;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
