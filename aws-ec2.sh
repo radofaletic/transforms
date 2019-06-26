@@ -11,16 +11,16 @@ sudo reboot;
 
 
 # install necessary dev tools
-sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib zlib-devel libpng libpng-devel libjpeg-turbo libjpeg-turbo-devel giflib giflib-devel bzip2 bzip2-devel lcms2 lcms2-devel freetype freetype-devel expat expat-devel libxml2 libxml2-devel xz xz-libs xz-devel libtiff libtiff-devel jbigkit jbigkit-libs jbigkit-devel libwebp libwebp-devel jasper jasper-libs jasper-devel;
+sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib zlib-devel libpng libpng-devel libjpeg-turbo libjpeg-turbo-devel bzip2 bzip2-devel lcms2 lcms2-devel freetype freetype-devel expat expat-devel libxml2 libxml2-devel xz xz-libs xz-devel libtiff libtiff-devel jbigkit jbigkit-libs jbigkit-devel libwebp libwebp-devel jasper jasper-libs jasper-devel;
 
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.31/GraphicsMagick-1.3.31.tar.xz;
-tar Jxf GraphicsMagick-1.3.31.tar.xz; cd GraphicsMagick-1.3.31;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.32/GraphicsMagick-1.3.32.tar.xz;
+tar Jxf GraphicsMagick-1.3.32.tar.xz; cd GraphicsMagick-1.3.32;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`nproc --all`; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.31;
+cd ..; rm -rf GraphicsMagick-1.3.32;
 
 
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)

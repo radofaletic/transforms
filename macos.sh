@@ -54,15 +54,6 @@ make -j`sysctl -n hw.ncpu`;
 sudo make install;
 cd ..; rm -rf tiff-4.0.10;
 
-# GIFLIB
-# https://sourceforge.net/projects/giflib
-curl -O https://excellmedia.dl.sourceforge.net/project/giflib/giflib-5.1.4.tar.bz2;
-tar zxf giflib-5.1.4.tar.bz2; cd giflib-5.1.4;
-./configure;
-make -j`sysctl -n hw.ncpu`;
-sudo make install;
-cd ..; rm -rf giflib-5.1.4;
-
 # LCMS
 # http://www.littlecms.com/
 curl -O https://excellmedia.dl.sourceforge.net/project/lcms/lcms/2.9/lcms2-2.9.tar.gz;
@@ -93,11 +84,11 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.31/GraphicsMagick-1.3.31.tar.xz;
-tar Jxf GraphicsMagick-1.3.31.tar.xz; cd GraphicsMagick-1.3.31;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.32/GraphicsMagick-1.3.32.tar.xz;
+tar Jxf GraphicsMagick-1.3.32.tar.xz; cd GraphicsMagick-1.3.32;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.31;
+cd ..; rm -rf GraphicsMagick-1.3.32;
 
 # OpenCV
 # https://opencv.org/

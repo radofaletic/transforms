@@ -8,7 +8,7 @@ PREFIX=/home/ec2-user/transforms/libraries
 
 
 # install necessary dev tools
-sudo yum install -y git ftp sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib-devel libpng-devel libjpeg-turbo-devel giflib-devel bzip2-devel lcms2-devel freetype-devel expat-devel libxml2-devel;
+sudo yum install -y git ftp sed emacs make cmake pkgconfig libtool gcc gcc-c++ nasm zlib-devel libpng-devel libjpeg-turbo-devel bzip2-devel lcms2-devel freetype-devel expat-devel libxml2-devel;
 
 
 # create new ssh key
@@ -63,11 +63,11 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://excellmedia.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.31/GraphicsMagick-1.3.31.tar.xz;
-tar Jxf GraphicsMagick-1.3.31.tar.xz; cd GraphicsMagick-1.3.31;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.32/GraphicsMagick-1.3.32.tar.xz;
+tar Jxf GraphicsMagick-1.3.32.tar.xz; cd GraphicsMagick-1.3.32;
 CPPFLAGS=-I$(PREFIX)/include LDFLAGS=-L$(PREFIX)/lib ./configure --prefix=$(PREFIX) --with-quantum-depth=16 --enable-shared --disable-static;
 make -j`nproc --all`; make install;
-cd ..; rm -rf GraphicsMagick-1.3.31;
+cd ..; rm -rf GraphicsMagick-1.3.32;
 
 
 # OpenCV
