@@ -8,9 +8,6 @@
       location = "group:aws-ec2.sh">
    </FileRef>
    <FileRef
-      location = "group:aws-lambda.sh">
-   </FileRef>
-   <FileRef
       location = "group:macos.sh">
    </FileRef>
    <FileRef
@@ -34,8 +31,5 @@
    </FileRef>
    <FileRef
       location = "group:imageHelpers.cpp">
-   </FileRef>
-   <FileRef
-      location = "group:aws-lambda">
    </FileRef>
 </Workspace>

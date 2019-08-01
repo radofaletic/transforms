@@ -28,8 +28,6 @@ Thumbs.db
 ############################
 images/
 libraries/
-aws-lambda/node_modules/*
-aws-lambda/node_modules/.*
 *.dSYM/
 *.dSYM/*
 *.xcworkspace/xcuserdata/
