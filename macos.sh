@@ -65,12 +65,12 @@ cd ..; rm -rf lcms2-2.9;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.2.tar.gz;
-tar zxf libwebp-1.0.2.tar.gz; cd libwebp-1.0.2;
+curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.3.tar.gz;
+tar zxf libwebp-1.0.3.tar.gz; cd libwebp-1.0.3;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.0.2;
+cd ..; rm -rf libwebp-1.0.3;
 
 # JasPer
 # http://www.ece.uvic.ca/~frodo/jasper
@@ -84,11 +84,12 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.32/GraphicsMagick-1.3.32.tar.xz;
-tar Jxf GraphicsMagick-1.3.32.tar.xz; cd GraphicsMagick-1.3.32;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.33/GraphicsMagick-1.3.33.tar.xz;
+tar Jxf GraphicsMagick-1.3.33.tar.xz; cd GraphicsMagick-1.3.33;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
-make -j`sysctl -n hw.ncpu`; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.32;
+make -j`sysctl -n hw.ncpu`;
+sudo make install;
+cd ..; rm -rf GraphicsMagick-1.3.33;
 
 # OpenCV
 # https://opencv.org/

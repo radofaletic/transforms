@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 17th December 2018
+ Rado Faletič (rado.faletic@me.com), 1st August 2019
  */
 
 #include <algorithm>
@@ -120,6 +120,7 @@ int main(int argc, char* argv[])
             std::cout << "--output=<outputfile>" << std::endl << "\tthe output image file" << ((outputFilename.length()) ? " (“" + outputFilename + "”)" : "") << std::endl;
             std::cout << "--normalize=<on|off>" << std::endl << "\tnormalize the complex Fourier result (“" << (!normalize ? "off" : "on") << "”)" << std::endl;
             std::cout << "--harmonisedscaling=<on|off>" << std::endl << "\tscale all colours by the same amounts (“" << (!harmonisedScaling ? "off" : "on") << "”)" << std::endl;
+            std::cout << "--logscale=<on|off>" << std::endl << "\tscale output on a log scale (“" << (!logScale ? "off" : "on") << "”)" << std::endl;
             std::cout << "--gpu=<cuda|opencl|cpu|off>" << std::endl << "\tforce the use of CUDA or OpenCL GPU directives (“" << forceGPU << "”)" << std::endl;
             std::cout << std::endl;
             return 1;

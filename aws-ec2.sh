@@ -16,11 +16,12 @@ sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.32/GraphicsMagick-1.3.32.tar.xz;
-tar Jxf GraphicsMagick-1.3.32.tar.xz; cd GraphicsMagick-1.3.32;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.33/GraphicsMagick-1.3.33.tar.xz;
+tar Jxf GraphicsMagick-1.3.33.tar.xz; cd GraphicsMagick-1.3.33;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
-make -j`nproc --all`; sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.32;
+make -j`nproc --all`;
+sudo make install;
+cd ..; rm -rf GraphicsMagick-1.3.33;
 
 
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)
