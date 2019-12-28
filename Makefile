@@ -1,7 +1,7 @@
 
 # Makefiles for Rado Faletič’s image transform routines
 #
-# Rado Faletič (rado.faletic@me.com), 21st November 2018
+# Rado Faletič (rado.faletic@me.com), 29th December 2019
 #
 
 .SUFFIXES: .cpp .o .hpp
@@ -26,12 +26,12 @@ ifeq ($(UNAME), Darwin) # macOS
 
 CXX := clang++
 CXXFLAGS := -std=c++17 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
-CPPFLAGS := `GraphicsMagick++-config --cppflags` `pkg-config --cflags-only-I opencv4`
-LDFLAGS := `GraphicsMagick++-config --ldflags` `pkg-config --libs-only-L opencv4`
-LDLIBS := -framework OpenCL -framework Accelerate `GraphicsMagick++-config --libs` `pkg-config --libs-only-l opencv4`
-# CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
-# LDFLAGS := `GraphicsMagick++-config --ldflags`
-# LDLIBS := -framework OpenCL -framework Accelerate -framework opencv2 `GraphicsMagick++-config --libs`
+#CPPFLAGS := `GraphicsMagick++-config --cppflags` `pkg-config --cflags-only-I opencv4`
+#LDFLAGS := `GraphicsMagick++-config --ldflags` `pkg-config --libs-only-L opencv4`
+#LDLIBS := -framework OpenCL -framework Accelerate `GraphicsMagick++-config --libs` `pkg-config --libs-only-l opencv4`
+CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
+LDFLAGS := `GraphicsMagick++-config --ldflags`
+LDLIBS := -framework OpenCL -framework Accelerate -framework opencv2 `GraphicsMagick++-config --libs`
 
 endif
 
