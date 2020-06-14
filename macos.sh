@@ -20,25 +20,25 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://excellmedia.dl.sourceforge.net/project/lzmautils/xz-5.2.4.tar.xz;
-tar Jxf xz-5.2.4.tar.xz; cd xz-5.2.4;
+curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.2.5.tar.xz;
+tar Jxf xz-5.2.5.tar.xz; cd xz-5.2.5;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.2.4;
+cd ..; rm -rf xz-5.2.5;
 
 # JPEG
 # http://ijg.org/
-curl -O http://ijg.org/files/jpegsrc.v9c.tar.gz;
-tar zxf jpegsrc.v9c.tar.gz; cd jpeg-9c;
+curl -O http://ijg.org/files/jpegsrc.v9d.tar.gz;
+tar zxf jpegsrc.v9d.tar.gz; cd jpeg-9d;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf jpeg-9c;
+cd ..; rm -rf jpeg-9d;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://excellmedia.dl.sourceforge.net/project/libpng/libpng16/1.6.37/libpng-1.6.37.tar.gz;
+curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.37/libpng-1.6.37.tar.gz;
 tar zxf libpng-1.6.37.tar.gz; cd libpng-1.6.37;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
@@ -56,21 +56,21 @@ cd ..; rm -rf tiff-4.1.0;
 
 # LCMS
 # http://www.littlecms.com/
-curl -O https://excellmedia.dl.sourceforge.net/project/lcms/lcms/2.9/lcms2-2.9.tar.gz;
-tar zxf lcms2-2.9.tar.gz; cd lcms2-2.9;
+curl -O https://jaist.dl.sourceforge.net/project/lcms/lcms/2.10/lcms2-2.10.tar.gz;
+tar zxf lcms2-2.10.tar.gz; cd lcms2-2.10;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf lcms2-2.9;
+cd ..; rm -rf lcms2-2.10;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.0.3.tar.gz;
-tar zxf libwebp-1.0.3.tar.gz; cd libwebp-1.0.3;
+curl -O https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.1.0.tar.gz;
+tar zxf libwebp-1.1.0.tar.gz; cd libwebp-1.1.0;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.0.3;
+cd ..; rm -rf libwebp-1.1.0;
 
 # JasPer
 # http://www.ece.uvic.ca/~frodo/jasper
@@ -93,13 +93,13 @@ cd ..; rm -rf GraphicsMagick-1.3.35;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.2.0; mv 4.2.0 opencv-4.2.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.2.0; mv 4.2.0 opencv_contrib-4.2.0.tar.gz;
-tar zxf opencv_contrib-4.2.0.tar.gz;
-tar zxf opencv-4.2.0.tar.gz; cd opencv-4.2.0; mkdir macos; cd macos;
-python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-4.2.0 .;
-sudo mkdir /usr/local/Frameworks; sudo mv opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.2.0 opencv_contrib-4.2.0;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.3.0; mv 4.3.0 opencv-4.3.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.3.0; mv 4.3.0 opencv_contrib-4.3.0.tar.gz;
+tar zxf opencv_contrib-4.3.0.tar.gz;
+tar zxf opencv-4.3.0.tar.gz; cd opencv-4.3.0; mkdir macos; cd macos;
+python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-4.3.0 .;
+sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
+cd ../..; rm -rf opencv-4.3.0 opencv_contrib-4.3.0;
 
 
 cd ..;
