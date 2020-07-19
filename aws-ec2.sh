@@ -27,14 +27,14 @@ cd ..; rm -rf GraphicsMagick-1.3.35;
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)
 # But… you don't need to install it if you are using one of the AWS Deep Learning AMIs.
 # https://opencv.org/
-wget https://codeload.github.com/opencv/opencv/tar.gz/4.3.0; mv 4.3.0 opencv-4.3.0.tar.gz;
-wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.3.0; mv 4.3.0 opencv_contrib-4.3.0.tar.gz;
-tar zxf opencv_contrib-4.3.0.tar.gz;
-tar zxf opencv-4.3.0.tar.gz;
-cd opencv-4.3.0; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/4.4.0; mv 4.4.0 opencv-4.4.0.tar.gz;
+wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.4.0; mv 4.4.0 opencv_contrib-4.4.0.tar.gz;
+tar zxf opencv_contrib-4.4.0.tar.gz;
+tar zxf opencv-4.4.0.tar.gz;
+cd opencv-4.4.0; mkdir aws; cd aws;
 cmake \
     -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda \
-    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.3.0/modules \
+    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.4.0/modules \
     -D OPENCV_GENERATE_PKGCONFIG=ON \
     -D CMAKE_BUILD_TYPE=RELEASE \
     -D BUILD_DOCS=OFF \
@@ -125,7 +125,7 @@ cmake \
     -D BUILD_opencv_xphoto=OFF \
     ..;
 make -j`nproc --all`; sudo make install;
-cd ../..; rm -rf opencv-4.3.0 opencv_contrib-4.3.0;
+cd ../..; rm -rf opencv-4.4.0 opencv_contrib-4.4.0;
 
 
 # create new ssh key

@@ -56,12 +56,12 @@ cd ..; rm -rf tiff-4.1.0;
 
 # LCMS
 # http://www.littlecms.com/
-curl -O https://jaist.dl.sourceforge.net/project/lcms/lcms/2.10/lcms2-2.10.tar.gz;
-tar zxf lcms2-2.10.tar.gz; cd lcms2-2.10;
+curl -O https://nchc.dl.sourceforge.net/project/lcms/lcms/2.11/lcms2-2.11.tar.gz;
+tar zxf lcms2-2.11.tar.gz; cd lcms2-2.11;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf lcms2-2.10;
+cd ..; rm -rf lcms2-2.11;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
@@ -73,7 +73,7 @@ sudo make install;
 cd ..; rm -rf libwebp-1.1.0;
 
 # JasPer
-# http://www.ece.uvic.ca/~frodo/jasper
+# https://www.ece.uvic.ca/~frodo/jasper/#download
 curl -O http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.14.tar.gz
 tar zxf jasper-2.0.14.tar.gz; cd jasper-2.0.14;
 mkdir macos; cd macos;
@@ -93,13 +93,103 @@ cd ..; rm -rf GraphicsMagick-1.3.35;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.3.0; mv 4.3.0 opencv-4.3.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.3.0; mv 4.3.0 opencv_contrib-4.3.0.tar.gz;
-tar zxf opencv_contrib-4.3.0.tar.gz;
-tar zxf opencv-4.3.0.tar.gz; cd opencv-4.3.0; mkdir macos; cd macos;
-python ../platforms/osx/build_framework.py --contrib ../../opencv_contrib-4.3.0 .;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.4.0; mv 4.4.0 opencv-4.4.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.4.0; mv 4.4.0 opencv_contrib-4.4.0.tar.gz;
+tar zxf opencv_contrib-4.4.0.tar.gz;
+tar zxf opencv-4.4.0.tar.gz; cd opencv-4.4.0; mkdir macos; cd macos;
+python ../platforms/osx/build_framework.py \
+    --contrib ../../opencv_contrib-4.4.0 \
+    --disable=1394 \
+    --disable=ADE \
+    --disable=ARAVIS \
+    --disable=AVFOUNDATION \
+    --disable=CLP \
+    --disable=CUDA \
+    --disable=EIGEN \
+    --disable=FFMPEG \
+    --disable=FREETYPE \
+    --disable=GDAL \
+    --disable=GDCM \
+    --disable=GPHOTO2 \
+    --disable=GSTREAMER \
+    --disable=HALIDE \
+    --disable=IMGCODEC_HDR \
+    --disable=IMGCODEC_PFM \
+    --disable=IMGCODEC_PXM \
+    --disable=IMGCODEC_SUNRASTER \
+    --disable=INF_ENGINE \
+    --disable=JASPER \
+    --disable=JPEG \
+    --disable=JULIA \
+    --disable=LIBREALSENSE \
+    --disable=MATLAP \
+    --disable=MFX \
+    --disable=NGRAPH \
+    --disable=OPENJPEG \
+    --disable=OPENNI \
+    --disable=OPENNI2 \
+    --disable=OPENVX \
+    --disable=PLAIDML \
+    --disable=PNG \
+    --disable=PROTOBUF \
+    --disable=PVAPI \
+    --disable=QT \
+    --disable=QUIRC \
+    --disable=TIFF \
+    --disable=VA \
+    --disable=VA_INTEL \
+    --disable=VTK \
+    --disable=WEBP \
+    --disable=XIMEA \
+    --enable_nonfree \
+    --macosx_deployment_target=10.13 \
+    --without=aruco \
+    --without=bgsegm \
+    --without=bioinspired \
+    --without=ccalib \
+    --without=datasets \
+    --without=dnn \
+    --without=dnn_objdetect \
+    --without=dnn_superres \
+    --without=dpm \
+    --without=face \
+    --without=fuzzy \
+    --without=gapi \
+    --without=hfs \
+    --without=highgui \
+    --without=img_hash \
+    --without=intensity_transform \
+    --without=java_bindings_generator \
+    --without=js \
+    --without=line_descriptor \
+    --without=ml \
+    --without=objc \
+    --without=objdetect \
+    --without=optflow \
+    --without=phase_unwrapping \
+    --without=photo \
+    --without=plot \
+    --without=quality \
+    --without=rapid \
+    --without=reg \
+    --without=rgbd \
+    --without=saliency \
+    --without=shape \
+    --without=stereo \
+    --without=stitching \
+    --without=structured_light \
+    --without=superres \
+    --without=surface_matching \
+    --without=text \
+    --without=tracking \
+    --without=videoio \
+    --without=videostab \
+    --without=xfeatures2d \
+    --without=xobjdetect \
+    --without=xphoto \
+    .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.3.0 opencv_contrib-4.3.0;
+cd ../..; rm -rf opencv-4.4.0 opencv_contrib-4.4.0;
 
 
 cd ..;
