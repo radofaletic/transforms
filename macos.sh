@@ -93,12 +93,12 @@ cd ..; rm -rf GraphicsMagick-1.3.35;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.4.0; mv 4.4.0 opencv-4.4.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.4.0; mv 4.4.0 opencv_contrib-4.4.0.tar.gz;
-tar zxf opencv_contrib-4.4.0.tar.gz;
-tar zxf opencv-4.4.0.tar.gz; cd opencv-4.4.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.0; mv 4.5.0 opencv-4.5.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.0; mv 4.5.0 opencv_contrib-4.5.0.tar.gz;
+tar zxf opencv_contrib-4.5.0.tar.gz;
+tar zxf opencv-4.5.0.tar.gz; cd opencv-4.5.0; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.4.0 \
+    --contrib ../../opencv_contrib-4.5.0 \
     --disable=1394 \
     --disable=ADE \
     --disable=ARAVIS \
@@ -189,7 +189,7 @@ python ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.4.0 opencv_contrib-4.4.0;
+cd ../..; rm -rf opencv-4.5.0 opencv_contrib-4.5.0;
 
 
 cd ..;
