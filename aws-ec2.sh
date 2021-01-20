@@ -16,25 +16,25 @@ sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-wget https://svwh.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.35/GraphicsMagick-1.3.35.tar.xz;
-tar Jxf GraphicsMagick-1.3.35.tar.xz; cd GraphicsMagick-1.3.35;
+wget https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.36/GraphicsMagick-1.3.36.tar.xz;
+tar Jxf GraphicsMagick-1.3.36.tar.xz; cd GraphicsMagick-1.3.36;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`nproc --all`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.35;
+cd ..; rm -rf GraphicsMagick-1.3.36;
 
 
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)
 # But… you don't need to install it if you are using one of the AWS Deep Learning AMIs.
 # https://opencv.org/
-wget https://codeload.github.com/opencv/opencv/tar.gz/4.5.0; mv 4.5.0 opencv-4.5.0.tar.gz;
-wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.0; mv 4.5.0 opencv_contrib-4.5.0.tar.gz;
-tar zxf opencv_contrib-4.5.0.tar.gz;
-tar zxf opencv-4.5.0.tar.gz;
-cd opencv-4.5.0; mkdir aws; cd aws;
+wget https://codeload.github.com/opencv/opencv/tar.gz/4.5.1; mv 4.5.1 opencv-4.5.1.tar.gz;
+wget https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.1; mv 4.5.1 opencv_contrib-4.5.1.tar.gz;
+tar zxf opencv_contrib-4.5.1.tar.gz;
+tar zxf opencv-4.5.1.tar.gz;
+cd opencv-4.5.1; mkdir aws; cd aws;
 cmake \
     -D CUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda \
-    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.5.0/modules \
+    -D OPENCV_EXTRA_MODULES_PATH=../../opencv_contrib-4.5.1/modules \
     -D OPENCV_GENERATE_PKGCONFIG=ON \
     -D CMAKE_BUILD_TYPE=RELEASE \
     -D BUILD_DOCS=OFF \
@@ -156,7 +156,7 @@ cmake \
     -D BUILD_opencv_xphoto=OFF \
     ..;
 make -j`nproc --all`; sudo make install;
-cd ../..; rm -rf opencv-4.5.0 opencv_contrib-4.5.0;
+cd ../..; rm -rf opencv-4.5.1 opencv_contrib-4.5.1;
 
 
 # create new ssh key

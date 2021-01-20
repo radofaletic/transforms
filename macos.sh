@@ -47,12 +47,12 @@ cd ..; rm -rf libpng-1.6.37;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
-curl -O https://download.osgeo.org/libtiff/tiff-4.1.0.tar.gz;
-tar zxf tiff-4.1.0.tar.gz; cd tiff-4.1.0;
+curl -O https://download.osgeo.org/libtiff/tiff-4.2.0.tar.gz;
+tar zxf tiff-4.2.0.tar.gz; cd tiff-4.2.0;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf tiff-4.1.0;
+cd ..; rm -rf tiff-4.2.0;
 
 # LCMS
 # http://www.littlecms.com/
@@ -84,21 +84,21 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://svwh.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.35/GraphicsMagick-1.3.35.tar.xz;
-tar Jxf GraphicsMagick-1.3.35.tar.xz; cd GraphicsMagick-1.3.35;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.36/GraphicsMagick-1.3.36.tar.xz;
+tar Jxf GraphicsMagick-1.3.36.tar.xz; cd GraphicsMagick-1.3.36;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.35;
+cd ..; rm -rf GraphicsMagick-1.3.36;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.0; mv 4.5.0 opencv-4.5.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.0; mv 4.5.0 opencv_contrib-4.5.0.tar.gz;
-tar zxf opencv_contrib-4.5.0.tar.gz;
-tar zxf opencv-4.5.0.tar.gz; cd opencv-4.5.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.1; mv 4.5.1 opencv-4.5.1.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.1; mv 4.5.1 opencv_contrib-4.5.1.tar.gz;
+tar zxf opencv_contrib-4.5.1.tar.gz;
+tar zxf opencv-4.5.1.tar.gz; cd opencv-4.5.1; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.5.0 \
+    --contrib ../../opencv_contrib-4.5.1 \
     --disable=1394 \
     --disable=ADE \
     --disable=ARAVIS \
@@ -189,7 +189,7 @@ python ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.5.0 opencv_contrib-4.5.0;
+cd ../..; rm -rf opencv-4.5.1 opencv_contrib-4.5.1;
 
 
 cd ..;
