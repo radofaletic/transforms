@@ -65,12 +65,12 @@ cd ..; rm -rf lcms2-2.12;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.0.tar.gz;
-tar zxf libwebp-1.2.0.tar.gz; cd libwebp-1.2.0;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.1.tar.gz;
+tar zxf libwebp-1.2.1.tar.gz; cd libwebp-1.2.1;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.2.0;
+cd ..; rm -rf libwebp-1.2.1;
 
 # JasPer
 # https://www.ece.uvic.ca/~frodo/jasper/#download
@@ -93,12 +93,12 @@ cd ..; rm -rf GraphicsMagick-1.3.36;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.3; mv 4.5.3 opencv-4.5.3.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.3; mv 4.5.3 opencv_contrib-4.5.3.tar.gz;
-tar zxf opencv_contrib-4.5.3.tar.gz;
-tar zxf opencv-4.5.3.tar.gz; cd opencv-4.5.3; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.4; mv 4.5.4 opencv-4.5.4.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.4; mv 4.5.4 opencv_contrib-4.5.4.tar.gz;
+tar zxf opencv_contrib-4.5.4.tar.gz;
+tar zxf opencv-4.5.4.tar.gz; cd opencv-4.5.4; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.5.3 \
+    --contrib ../../opencv_contrib-4.5.4 \
     --disable=1394 \
     --disable=ADE \
     --disable=ARAVIS \
@@ -189,7 +189,7 @@ python ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.5.3 opencv_contrib-4.5.3;
+cd ../..; rm -rf opencv-4.5.4 opencv_contrib-4.5.4;
 
 
 cd ..;
