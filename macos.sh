@@ -99,6 +99,8 @@ tar zxf opencv_contrib-4.5.4.tar.gz;
 tar zxf opencv-4.5.4.tar.gz; cd opencv-4.5.4; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py \
     --contrib ../../opencv_contrib-4.5.4 \
+    --archs=arm64 \
+    --macos_archs=arm64 \
     --disable=1394 \
     --disable=ADE \
     --disable=ARAVIS \
@@ -142,7 +144,7 @@ python ../platforms/osx/build_framework.py \
     --disable=WEBP \
     --disable=XIMEA \
     --enable_nonfree \
-    --macosx_deployment_target=10.13 \
+    --macosx_deployment_target=12.0 \
     --without=aruco \
     --without=bgsegm \
     --without=bioinspired \
