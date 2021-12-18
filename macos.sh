@@ -84,12 +84,12 @@ cd ../..; rm -rf jasper-2.0.14;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.36/GraphicsMagick-1.3.36.tar.xz;
-tar Jxf GraphicsMagick-1.3.36.tar.xz; cd GraphicsMagick-1.3.36;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.37/GraphicsMagick-1.3.37.tar.xz;
+tar Jxf GraphicsMagick-1.3.37.tar.xz; cd GraphicsMagick-1.3.37;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.36;
+cd ..; rm -rf GraphicsMagick-1.3.37;
 
 # OpenCV
 # https://opencv.org/
