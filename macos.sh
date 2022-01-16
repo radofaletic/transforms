@@ -73,14 +73,15 @@ sudo make install;
 cd ..; rm -rf libwebp-1.2.1;
 
 # JasPer
-# https://www.ece.uvic.ca/~frodo/jasper/#download
-curl -O http://www.ece.uvic.ca/~frodo/jasper/software/jasper-2.0.14.tar.gz
-tar zxf jasper-2.0.14.tar.gz; cd jasper-2.0.14;
+# https://github.com/jasper-software/jasper/releases
+curl -O https://codeload.github.com/jasper-software/jasper/tar.gz/refs/tags/version-2.0.33
+mv version-2.0.33 jasper-version-2.0.33.tar.gz
+tar zxf jasper-version-2.0.33.tar.gz; cd jasper-version-2.0.33;
 mkdir macos; cd macos;
-cmake -D CMAKE_BUILD_TYPE=Release ..;
-make -j`sysctl -n hw.ncpu`;
+cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..;
+make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-2.0.14;
+cd ../..; rm -rf jasper-version-2.0.33;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
@@ -93,12 +94,12 @@ cd ..; rm -rf GraphicsMagick-1.3.37;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.4; mv 4.5.4 opencv-4.5.4.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.4; mv 4.5.4 opencv_contrib-4.5.4.tar.gz;
-tar zxf opencv_contrib-4.5.4.tar.gz;
-tar zxf opencv-4.5.4.tar.gz; cd opencv-4.5.4; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.5; mv 4.5.5 opencv-4.5.5.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.5; mv 4.5.5 opencv_contrib-4.5.5.tar.gz;
+tar zxf opencv_contrib-4.5.5.tar.gz;
+tar zxf opencv-4.5.5.tar.gz; cd opencv-4.5.5; mkdir macos; cd macos;
 python ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.5.4 \
+    --contrib ../../opencv_contrib-4.5.5 \
     --archs=arm64 \
     --macos_archs=arm64 \
     --disable=1394 \
@@ -191,7 +192,7 @@ python ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.5.4 opencv_contrib-4.5.4;
+cd ../..; rm -rf opencv-4.5.5 opencv_contrib-4.5.5;
 
 
 cd ..;
