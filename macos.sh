@@ -29,12 +29,12 @@ cd ..; rm -rf xz-5.2.5;
 
 # JPEG
 # http://ijg.org/
-curl -O http://ijg.org/files/jpegsrc.v9d.tar.gz;
-tar zxf jpegsrc.v9d.tar.gz; cd jpeg-9d;
+curl -O http://ijg.org/files/jpegsrc.v9e.tar.gz;
+tar zxf jpegsrc.v9e.tar.gz; cd jpeg-9e;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf jpeg-9d;
+cd ..; rm -rf jpeg-9e;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
@@ -56,41 +56,40 @@ cd ..; rm -rf tiff-4.3.0;
 
 # LCMS
 # http://www.littlecms.com/
-curl -O https://ixpeering.dl.sourceforge.net/project/lcms/lcms/2.12/lcms2-2.12.tar.gz;
-tar zxf lcms2-2.12.tar.gz; cd lcms2-2.12;
+curl -O https://ixpeering.dl.sourceforge.net/project/lcms/lcms/2.13/lcms2-2.13.1.tar.gz;
+tar zxf lcms2-2.13.1.tar.gz; cd lcms2-2.13.1;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf lcms2-2.12;
+cd ..; rm -rf lcms2-2.13.1;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.1.tar.gz;
-tar zxf libwebp-1.2.1.tar.gz; cd libwebp-1.2.1;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.2.tar.gz;
+tar zxf libwebp-1.2.2.tar.gz; cd libwebp-1.2.2;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.2.1;
+cd ..; rm -rf libwebp-1.2.2;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
-curl -O https://codeload.github.com/jasper-software/jasper/tar.gz/refs/tags/version-2.0.33
-mv version-2.0.33 jasper-version-2.0.33.tar.gz
-tar zxf jasper-version-2.0.33.tar.gz; cd jasper-version-2.0.33;
+curl -O https://github.com/jasper-software/jasper/releases/download/version-3.0.3/jasper-3.0.3.tar.gz;
+tar zxf jasper-3.0.3.tar.gz; cd jasper-3.0.3;
 mkdir macos; cd macos;
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..;
 make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-version-2.0.33;
+cd ../..; rm -rf jasper-3.0.3;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.37/GraphicsMagick-1.3.37.tar.xz;
-tar Jxf GraphicsMagick-1.3.37.tar.xz; cd GraphicsMagick-1.3.37;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.38/GraphicsMagick-1.3.38.tar.xz;
+tar Jxf GraphicsMagick-1.3.38.tar.xz; cd GraphicsMagick-1.3.38;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.37;
+cd ..; rm -rf GraphicsMagick-1.3.38;
 
 # OpenCV
 # https://opencv.org/
