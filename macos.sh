@@ -20,12 +20,12 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.2.5.tar.xz;
-tar Jxf xz-5.2.5.tar.xz; cd xz-5.2.5;
+curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.4.0.tar.xz;
+tar Jxf xz-5.4.0.tar.xz; cd xz-5.4.0;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.2.5;
+cd ..; rm -rf xz-5.4.0;
 
 # JPEG
 # http://ijg.org/
@@ -38,21 +38,21 @@ cd ..; rm -rf jpeg-9e;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.37/libpng-1.6.37.tar.gz;
-tar zxf libpng-1.6.37.tar.gz; cd libpng-1.6.37;
+curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.39/libpng-1.6.39.tar.gz;
+tar zxf libpng-1.6.39.tar.gz; cd libpng-1.6.39;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.37;
+cd ..; rm -rf libpng-1.6.39;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
-curl -O https://download.osgeo.org/libtiff/tiff-4.3.0.tar.gz;
-tar zxf tiff-4.3.0.tar.gz; cd tiff-4.3.0;
+curl -O https://download.osgeo.org/libtiff/tiff-4.5.0.tar.gz;
+tar zxf tiff-4.5.0.tar.gz; cd tiff-4.5.0;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf tiff-4.3.0;
+cd ..; rm -rf tiff-4.5.0;
 
 # LCMS
 # http://www.littlecms.com/
@@ -65,40 +65,40 @@ cd ..; rm -rf lcms2-2.13.1;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.2.tar.gz;
-tar zxf libwebp-1.2.2.tar.gz; cd libwebp-1.2.2;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.2.4.tar.gz;
+tar zxf libwebp-1.2.4.tar.gz; cd libwebp-1.2.4;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.2.2;
+cd ..; rm -rf libwebp-1.2.4;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
-curl -O https://github.com/jasper-software/jasper/releases/download/version-3.0.3/jasper-3.0.3.tar.gz;
-tar zxf jasper-3.0.3.tar.gz; cd jasper-3.0.3;
+curl -O https://github.com/jasper-software/jasper/releases/download/version-3.0.6/jasper-3.0.6.tar.gz;
+tar zxf jasper-3.0.6.tar.gz; cd jasper-3.0.6;
 mkdir macos; cd macos;
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..;
 make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-3.0.3;
+cd ../..; rm -rf jasper-3.0.6;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.38/GraphicsMagick-1.3.38.tar.xz;
-tar Jxf GraphicsMagick-1.3.38.tar.xz; cd GraphicsMagick-1.3.38;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.39/GraphicsMagick-1.3.39.tar.xz;
+tar Jxf GraphicsMagick-1.3.39.tar.xz; cd GraphicsMagick-1.3.39;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.38;
+cd ..; rm -rf GraphicsMagick-1.3.39;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.5.5; mv 4.5.5 opencv-4.5.5.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.5.5; mv 4.5.5 opencv_contrib-4.5.5.tar.gz;
-tar zxf opencv_contrib-4.5.5.tar.gz;
-tar zxf opencv-4.5.5.tar.gz; cd opencv-4.5.5; mkdir macos; cd macos;
-python ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.5.5 \
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.6.0; mv 4.6.0 opencv-4.6.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.6.0; mv 4.6.0 opencv_contrib-4.6.0.tar.gz;
+tar zxf opencv_contrib-4.6.0.tar.gz;
+tar zxf opencv-4.6.0.tar.gz; cd opencv-4.6.0; mkdir macos; cd macos;
+python3 ../platforms/osx/build_framework.py \
+    --contrib ../../opencv_contrib-4.6.0 \
     --archs=arm64 \
     --macos_archs=arm64 \
     --disable=1394 \
@@ -191,7 +191,7 @@ python ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.5.5 opencv_contrib-4.5.5;
+cd ../..; rm -rf opencv-4.6.0 opencv_contrib-4.6.0;
 
 
 cd ..;
