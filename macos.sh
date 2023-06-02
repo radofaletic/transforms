@@ -20,12 +20,12 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.4.1.tar.xz;
-tar Jxf xz-5.4.1.tar.xz; cd xz-5.4.1;
+curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.4.3.tar.xz;
+tar Jxf xz-5.4.3.tar.xz; cd xz-5.4.3;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.4.1;
+cd ..; rm -rf xz-5.4.3;
 
 # JPEG
 # http://ijg.org/
@@ -74,13 +74,13 @@ cd ..; rm -rf libwebp-1.3.0;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
-curl -O https://github.com/jasper-software/jasper/releases/download/version-3.0.6/jasper-3.0.6.tar.gz;
-tar zxf jasper-3.0.6.tar.gz; cd jasper-3.0.6;
+curl -O https://github.com/jasper-software/jasper/releases/download/version-4.0.0/jasper-4.0.0.tar.gz;
+tar zxf jasper-4.0.0.tar.gz; cd jasper-4.0.0;
 mkdir macos; cd macos;
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..;
 make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-3.0.6;
+cd ../..; rm -rf jasper-4.0.0;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
