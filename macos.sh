@@ -38,21 +38,21 @@ cd ..; rm -rf jpeg-9e;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.39/libpng-1.6.39.tar.gz;
-tar zxf libpng-1.6.39.tar.gz; cd libpng-1.6.39;
+curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.40/libpng-1.6.40.tar.gz;
+tar zxf libpng-1.6.40.tar.gz; cd libpng-1.6.40;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.39;
+cd ..; rm -rf libpng-1.6.40;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
-curl -O https://download.osgeo.org/libtiff/tiff-4.5.0.tar.gz;
-tar zxf tiff-4.5.0.tar.gz; cd tiff-4.5.0;
+curl -O https://download.osgeo.org/libtiff/tiff-4.5.1.tar.gz;
+tar zxf tiff-4.5.1.tar.gz; cd tiff-4.5.1;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf tiff-4.5.0;
+cd ..; rm -rf tiff-4.5.1;
 
 # LCMS
 # http://www.littlecms.com/
@@ -65,12 +65,12 @@ cd ..; rm -rf lcms2-2.15;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.3.0.tar.gz;
-tar zxf libwebp-1.3.0.tar.gz; cd libwebp-1.3.0;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.3.1.tar.gz;
+tar zxf libwebp-1.3.1.tar.gz; cd libwebp-1.3.1;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.3.0;
+cd ..; rm -rf libwebp-1.3.1;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
@@ -93,12 +93,12 @@ cd ..; rm -rf GraphicsMagick-1.3.40;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.7.0; mv 4.7.0 opencv-4.7.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.7.0; mv 4.7.0 opencv_contrib-4.7.0.tar.gz;
-tar zxf opencv_contrib-4.7.0.tar.gz;
-tar zxf opencv-4.7.0.tar.gz; cd opencv-4.7.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.8.0; mv 4.8.0 opencv-4.8.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.8.0; mv 4.8.0 opencv_contrib-4.8.0.tar.gz;
+tar zxf opencv_contrib-4.8.0.tar.gz;
+tar zxf opencv-4.8.0.tar.gz; cd opencv-4.8.0; mkdir macos; cd macos;
 python3 ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.7.0 \
+    --contrib ../../opencv_contrib-4.8.0 \
     --archs=arm64 \
     --macos_archs=arm64 \
     --disable=1394 \
@@ -191,7 +191,7 @@ python3 ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.7.0 opencv_contrib-4.7.0;
+cd ../..; rm -rf opencv-4.8.0 opencv_contrib-4.8.0;
 
 
 cd ..;
