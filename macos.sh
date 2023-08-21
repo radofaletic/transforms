@@ -20,12 +20,12 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.4.3.tar.xz;
-tar Jxf xz-5.4.3.tar.xz; cd xz-5.4.3;
+curl -O https://nchc.dl.sourceforge.net/project/lzmautils/xz-5.4.4.tar.xz;
+tar Jxf xz-5.4.4.tar.xz; cd xz-5.4.4;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.4.3;
+cd ..; rm -rf xz-5.4.4;
 
 # JPEG
 # http://ijg.org/
@@ -84,12 +84,12 @@ cd ../..; rm -rf jasper-4.0.0;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
-curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.40/GraphicsMagick-1.3.40.tar.xz;
-tar Jxf GraphicsMagick-1.3.40.tar.xz; cd GraphicsMagick-1.3.40;
+curl -O https://jaist.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.41/GraphicsMagick-1.3.41.tar.xz;
+tar Jxf GraphicsMagick-1.3.41.tar.xz; cd GraphicsMagick-1.3.41;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.40;
+cd ..; rm -rf GraphicsMagick-1.3.41;
 
 # OpenCV
 # https://opencv.org/
