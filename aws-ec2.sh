@@ -18,12 +18,12 @@ sudo yum install -y git ftp wget sed emacs make cmake pkgconfig libtool gcc gcc-
 # http://www.graphicsmagick.org/
 # note: a custom build is required, since the default pre-packaged builds are normally provided
 #       using 8-bit colour channel scale rather than 16-bit
-wget https://ixpeering.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.42/GraphicsMagick-1.3.42.tar.xz;
-tar Jxf GraphicsMagick-1.3.42.tar.xz; cd GraphicsMagick-1.3.42;
+wget https://ixpeering.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.43/GraphicsMagick-1.3.43.tar.xz;
+tar Jxf GraphicsMagick-1.3.43.tar.xz; cd GraphicsMagick-1.3.43;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`nproc --all`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.42;
+cd ..; rm -rf GraphicsMagick-1.3.43;
 
 
 # OpenCV (this may take a long time to build if you are building the CUDA components, maybe an hour or two, depending on the number of hyper-threads available!)

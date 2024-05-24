@@ -38,12 +38,12 @@ cd ..; rm -rf jpeg-9f;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.41/libpng-1.6.41.tar.gz;
-tar zxf libpng-1.6.41.tar.gz; cd libpng-1.6.41;
+curl -O https://nchc.dl.sourceforge.net/project/libpng/libpng16/1.6.43/libpng-1.6.43.tar.gz;
+tar zxf libpng-1.6.43.tar.gz; cd libpng-1.6.43;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.41;
+cd ..; rm -rf libpng-1.6.43;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
@@ -65,33 +65,33 @@ cd ..; rm -rf lcms2-2.16;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.3.2.tar.gz;
-tar zxf libwebp-1.3.2.tar.gz; cd libwebp-1.3.2;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.4.0.tar.gz;
+tar zxf libwebp-1.4.0.tar.gz; cd libwebp-1.4.0;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.3.2;
+cd ..; rm -rf libwebp-1.4.0;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
-curl -O https://github.com/jasper-software/jasper/releases/download/version-4.1.2/jasper-4.1.2.tar.gz;
-tar zxf jasper-4.1.2.tar.gz; cd jasper-4.1.2;
+curl -O https://github.com/jasper-software/jasper/releases/download/version-4.2.4/jasper-4.2.4.tar.gz;
+tar zxf jasper-4.2.4.tar.gz; cd jasper-4.2.4;
 mkdir macos; cd macos;
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DALLOW_IN_SOURCE_BUILD=On ..;
 make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-4.1.2;
+cd ../..; rm -rf jasper-4.2.4;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
 # note: a custom build is required, since the default pre-packaged builds are normally provided
 #       using 8-bit colour channel scale rather than 16-bit
-curl -O https://ixpeering.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.42/GraphicsMagick-1.3.42.tar.xz;
-tar Jxf GraphicsMagick-1.3.42.tar.xz; cd GraphicsMagick-1.3.42;
+curl -O https://ixpeering.dl.sourceforge.net/project/graphicsmagick/graphicsmagick/1.3.43/GraphicsMagick-1.3.43.tar.xz;
+tar Jxf GraphicsMagick-1.3.43.tar.xz; cd GraphicsMagick-1.3.43;
 ./configure --with-quantum-depth=16 --enable-shared --enable-static;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf GraphicsMagick-1.3.42;
+cd ..; rm -rf GraphicsMagick-1.3.43;
 
 # OpenCV
 # https://opencv.org/
