@@ -20,12 +20,12 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://github.com/tukaani-project/xz/releases/download/v5.4.6/xz-5.4.6.tar.gz;
-tar zxf xz-5.4.6.tar.gz; cd xz-5.4.6;
+curl -O https://github.com/tukaani-project/xz/releases/download/v5.6.2/xz-5.6.2.tar.gz;
+tar zxf xz-5.6.2.tar.gz; cd xz-5.6.2;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.4.6;
+cd ..; rm -rf xz-5.6.2;
 
 # JPEG
 # http://ijg.org/
@@ -95,12 +95,12 @@ cd ..; rm -rf GraphicsMagick-1.3.43;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.9.0; mv 4.9.0 opencv-4.9.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.9.0; mv 4.9.0 opencv_contrib-4.9.0.tar.gz;
-tar zxf opencv_contrib-4.9.0.tar.gz;
-tar zxf opencv-4.9.0.tar.gz; cd opencv-4.9.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/4.10.0; mv 4.10.0 opencv-4.10.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/4.10.0; mv 4.10.0 opencv_contrib-4.10.0.tar.gz;
+tar zxf opencv_contrib-4.10.0.tar.gz;
+tar zxf opencv-4.10.0.tar.gz; cd opencv-4.10.0; mkdir macos; cd macos;
 python3 ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.9.0 \
+    --contrib ../../opencv_contrib-4.10.0 \
     --archs=arm64 \
     --macos_archs=arm64 \
     --disable=1394 \
@@ -193,7 +193,7 @@ python3 ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.9.0 opencv_contrib-4.9.0;
+cd ../..; rm -rf opencv-4.10.0 opencv_contrib-4.10.0;
 
 
 cd ..;
