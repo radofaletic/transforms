@@ -27,7 +27,7 @@ ifeq ($(UNAME), Darwin) # macOS
 CXX := clang++
 CXXFLAGS := -std=c++17 -O3 -DDEBUG `GraphicsMagick++-config --cxxflags`
 CPPFLAGS := -F /usr/local/Frameworks `GraphicsMagick++-config --cppflags`
-LDFLAGS := `GraphicsMagick++-config --ldflags`
+LDFLAGS := -L /opt/homebrew/lib `GraphicsMagick++-config --ldflags`
 LDLIBS := -framework OpenCL -framework Accelerate -framework opencv2 `GraphicsMagick++-config --libs`
 
 endif
