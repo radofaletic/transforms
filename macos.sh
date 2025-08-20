@@ -20,12 +20,12 @@ cd ..; rm -rf pkg-config-0.29.2;
 
 # lzma-xz
 # https://tukaani.org/xz
-curl -O https://github.com/tukaani-project/xz/releases/download/v5.8.0/xz-5.8.0.tar.gz;
-tar zxf xz-5.8.0.tar.gz; cd xz-5.8.0;
+curl -O https://github.com/tukaani-project/xz/releases/download/v5.8.1/xz-5.8.1.tar.gz;
+tar zxf xz-5.8.1.tar.gz; cd xz-5.8.1;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf xz-5.8.0;
+cd ..; rm -rf xz-5.8.1;
 
 # JPEG
 # http://ijg.org/
@@ -38,12 +38,12 @@ cd ..; rm -rf jpeg-9f;
 
 # PNG
 # http://www.libpng.org/pub/png/pngcode.html
-curl -O https://ixpeering.dl.sourceforge.net/project/libpng/libpng16/1.6.47/libpng-1.6.47.tar.gz;
-tar zxf libpng-1.6.47.tar.gz; cd libpng-1.6.47;
+curl -O https://ixpeering.dl.sourceforge.net/project/libpng/libpng16/1.6.50/libpng-1.6.50.tar.gz;
+tar zxf libpng-1.6.50.tar.gz; cd libpng-1.6.50;
 ./configure;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libpng-1.6.47;
+cd ..; rm -rf libpng-1.6.50;
 
 # LibTIFF
 # http://www.simplesystems.org/libtiff
@@ -65,22 +65,22 @@ cd ..; rm -rf lcms2-2.17;
 
 # WebP
 # http://downloads.webmproject.org/releases/webp
-curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.5.0.tar.gz;
-tar zxf libwebp-1.5.0.tar.gz; cd libwebp-1.5.0;
+curl -O http://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz;
+tar zxf libwebp-1.6.0.tar.gz; cd libwebp-1.6.0;
 ./configure --enable-libwebpmux --enable-libwebpdemux --enable-libwebpdecoder;
 make -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ..; rm -rf libwebp-1.5.0;
+cd ..; rm -rf libwebp-1.6.0;
 
 # JasPer
 # https://github.com/jasper-software/jasper/releases
-curl -O https://github.com/jasper-software/jasper/releases/download/version-4.2.5/jasper-4.2.5.tar.gz;
-tar zxf jasper-4.2.5.tar.gz; cd jasper-4.2.5;
+curl -O https://github.com/jasper-software/jasper/releases/download/version-4.2.8/jasper-4.2.8.tar.gz;
+tar zxf jasper-4.2.8.tar.gz; cd jasper-4.2.8;
 mkdir macos; cd macos;
 cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DALLOW_IN_SOURCE_BUILD=On ..;
 make clean all -j`sysctl -n hw.ncpu`;
 sudo make install;
-cd ../..; rm -rf jasper-4.2.5;
+cd ../..; rm -rf jasper-4.2.8;
 
 # GraphicsMagick
 # http://www.graphicsmagick.org/
@@ -95,12 +95,12 @@ cd ..; rm -rf GraphicsMagick-1.3.45;
 
 # OpenCV
 # https://opencv.org/
-curl -O https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.11.0; mv 4.11.0 opencv-4.11.0.tar.gz;
-curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/refs/tags/4.11.0; mv 4.11.0 opencv_contrib-4.11.0.tar.gz;
-tar zxf opencv_contrib-4.11.0.tar.gz;
-tar zxf opencv-4.11.0.tar.gz; cd opencv-4.11.0; mkdir macos; cd macos;
+curl -O https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.12.0; mv 4.12.0 opencv-4.12.0.tar.gz;
+curl -O https://codeload.github.com/opencv/opencv_contrib/tar.gz/refs/tags/4.12.0; mv 4.12.0 opencv_contrib-4.12.0.tar.gz;
+tar zxf opencv_contrib-4.12.0.tar.gz;
+tar zxf opencv-4.12.0.tar.gz; cd opencv-4.12.0; mkdir macos; cd macos;
 python3 ../platforms/osx/build_framework.py \
-    --contrib ../../opencv_contrib-4.11.0 \
+    --contrib ../../opencv_contrib-4.12.0 \
     --archs=arm64 \
     --macos_archs=arm64 \
     --disable=1394 \
@@ -193,7 +193,7 @@ python3 ../platforms/osx/build_framework.py \
     --without=xphoto \
     .;
 sudo mkdir /usr/local/Frameworks; sudo mv -f opencv2.framework /usr/local/Frameworks;
-cd ../..; rm -rf opencv-4.11.0 opencv_contrib-4.11.0;
+cd ../..; rm -rf opencv-4.12.0 opencv_contrib-4.12.0;
 
 
 cd ..;
