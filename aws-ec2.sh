@@ -169,5 +169,5 @@ cat ~/.ssh/id_rsa.pub;
 #
 # at this point, you need to set up git, and pull the code down into the ~ec2-user home directory
 #
-git clone git@bitbucket.org:radofaletic/transforms;
+git clone git@github.com:radofaletic/transforms.git;
 cd ~/transforms;

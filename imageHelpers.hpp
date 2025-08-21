@@ -3,7 +3,7 @@
  
  Header for the imageHelpers file.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (radofaletic@gmail.com), 22nd August 2018
  */
 
 #ifndef _IMAGE_HELPERS_H_

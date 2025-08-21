@@ -5,7 +5,7 @@
 # set up git, and pull the code down into your Xcode directory
 #
 #cd your_Xcode_directory
-#git clone git@bitbucket.org:radofaletic/transforms.git;
+#git clone git@github.com:radofaletic/transforms.git;
 
 cd libraries;
 

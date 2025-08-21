@@ -30,7 +30,5 @@ images/
 libraries/
 *.dSYM/
 *.dSYM/*
-*.xcworkspace/xcuserdata/
-*.xcworkspace/xcuserdata/.*
-*.xcworkspace/xcshareddata/
-*.xcworkspace/xcshareddata/.*
+xcuserdata/
+

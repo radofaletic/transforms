@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Fourier Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 1st August 2019
+ Rado Faletič (radofaletic@gmail.com), 1st August 2019
  */
 
 #include <algorithm>

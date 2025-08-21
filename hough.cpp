@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Hough Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 22nd August 2018
+ Rado Faletič (radofaletic@gmail.com), 22nd August 2018
  */
 
 #include <algorithm>

@@ -1,7 +1,7 @@
 
 # Makefiles for Rado Faletič’s image transform routines
 #
-# Rado Faletič (rado.faletic@me.com), 14th June 2020
+# Rado Faletič (radofaletic@gmail.com), 14th June 2020
 #
 
 .SUFFIXES: .cpp .o .hpp

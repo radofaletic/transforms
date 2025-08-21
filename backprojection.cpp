@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel back-projection of any image.
  
- Rado Faletič (rado.faletic@me.com), 17th December 2018
+ Rado Faletič (radofaletic@gmail.com), 17th December 2018
  */
 
 #include <algorithm>

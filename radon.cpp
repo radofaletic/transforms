@@ -3,7 +3,7 @@
  
  Perform a customised multi-channel Radon Transform of any image.
  
- Rado Faletič (rado.faletic@me.com), 5th December 2018
+ Rado Faletič (radofaletic@gmail.com), 5th December 2018
  */
 
 #include <algorithm>

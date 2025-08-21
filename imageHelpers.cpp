@@ -3,7 +3,7 @@
  
  Functions to assist with pre/post-processing image data.
  
- Rado Faletič (rado.faletic@me.com), 17th December 2018
+ Rado Faletič (radofaletic@gmail.com), 17th December 2018
  */
 
 
